@@ -1,0 +1,16 @@
+# BuildKit reads this file for docker/Dockerfile. Paths are relative to the
+# build context (the directory holding mbot_ros2_ws and mbot_sim).
+**/.git
+**/build
+**/install
+**/log
+**/__pycache__
+**/*.pyc
+**/*.mcap
+**/*.db3
+# Not needed by the image (and large).
+mbot_firmware_ros
+mbot_ros_labs
+mbot_servo_lib
+mbot_ros2_ws/sllidar_ros2
+mbot_ros2_ws/camera_ros

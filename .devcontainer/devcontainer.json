@@ -1,0 +1,19 @@
+{
+  "name": "mbot_sim",
+  "dockerComposeFile": "../docker/compose.yaml",
+  "service": "sim",
+  "runServices": ["sim"],
+  "workspaceFolder": "/ws",
+  "remoteUser": "mbot",
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "redhat.vscode-yaml"
+      ]
+    }
+  }
+}
