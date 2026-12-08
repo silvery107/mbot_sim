@@ -1,0 +1,49 @@
+# Default emulator parameters (DESIGN.md sections 8.1 and 8.2).
+# sim_bringup.launch.py loads this file and then overrides seed, distortion,
+# map_yaml and spawn_x/spawn_y/spawn_yaw from the launch arguments and the layout.
+
+mbot_control_node:            # base_emulator
+  ros__parameters:
+    wheel_radius: 0.04183     # m, nominal R
+    base_radius: 0.085        # m, nominal B (half track)
+    ticks_per_rev: 3744       # gear 78 x resolution 48
+    loop_rate: 100.0          # Hz
+    odom_rate: 25.0           # Hz, /odom and odom -> base_footprint TF
+    imu_rate: 100.0           # Hz
+    encoders_rate: 50.0       # Hz
+    motor_vel_rate: 100.0     # Hz
+    cmd_timeout: 1.0          # s, older commands give zero wheel speed
+    wheel_time_constant: 0.10 # s, first-order lag on wheel speed
+    max_wheel_speed: 30.0     # rad/s, also the /motor_pwm_cmd scale
+    gyro_noise_std: 0.005     # rad/s
+    gyro_bias_std: 0.004      # rad/s, constant per seed
+    accel_noise_std: 0.15     # m/s^2
+    seed: 0
+    ground_truth_is_relative: false
+    spawn_x: 0.0
+    spawn_y: 0.0
+    spawn_yaw: 0.0
+
+sllidar_node:                 # lidar_emulator
+  ros__parameters:
+    map_yaml: ""              # required, set by the launch file
+    frame_id: lidar_link
+    base_frame: base_footprint
+    num_beams: 1080
+    scan_period: 0.0975       # s
+    range_min: 0.05           # m, header value
+    range_max: 12.0           # m, header value
+    min_valid_range: 0.15     # m, closer returns become +inf
+    max_valid_range: 6.0      # m, farther returns become +inf
+    range_noise_std: 0.004    # m
+    range_noise_rel: 0.002    # fraction of range
+    dropout_prob: 0.03
+    grazing_dropout_deg: 70.0 # deg, incidence angle beyond which beams drop
+    distortion: true
+    beam_time_order: reverse  # reverse | forward (open item, DESIGN.md 4.4)
+    seed: 0
+    ground_truth_is_relative: false
+    spawn_x: 0.0
+    spawn_y: 0.0
+    spawn_yaw: 0.0
+    intensity: 47.0

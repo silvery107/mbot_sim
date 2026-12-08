@@ -1,0 +1,51 @@
+# EXAMPLE ONLY: a 3 x 3 grid maze with made-up panel dimensions, kept until the
+# TA provides the real lab maze (DESIGN.md section 11). Use it as a template
+# for segment layouts and as a camera world (camera:=true builds the tags).
+#
+# Cells are 0.61 m squares with grid lines at 0, 0.61, 1.22 and 1.83 m.
+# Walls are 0.02 m thick panels between grid points. Each wall gets square end
+# caps of half its thickness, and a post stands on every grid point.
+name: grid_maze_example
+kind: segments
+wall_height: 0.25
+wall_thickness: 0.02
+ground_truth_resolution: 0.01
+
+walls:
+  # outer boundary
+  - {from: [0.0, 0.0], to: [1.83, 0.0]}
+  - {from: [1.83, 0.0], to: [1.83, 1.83]}
+  - {from: [1.83, 1.83], to: [0.0, 1.83]}
+  - {from: [0.0, 1.83], to: [0.0, 0.0]}
+  # interior walls
+  - {from: [0.61, 0.61], to: [0.61, 1.83]}
+  - {from: [1.22, 0.61], to: [1.22, 1.22]}
+  - {from: [0.61, 1.22], to: [1.22, 1.22]}
+
+boxes:
+  # 0.05 m square posts on the 16 grid points
+  - {center: [0.0, 0.0], size: [0.05, 0.05, 0.25]}
+  - {center: [0.61, 0.0], size: [0.05, 0.05, 0.25]}
+  - {center: [1.22, 0.0], size: [0.05, 0.05, 0.25]}
+  - {center: [1.83, 0.0], size: [0.05, 0.05, 0.25]}
+  - {center: [0.0, 0.61], size: [0.05, 0.05, 0.25]}
+  - {center: [0.61, 0.61], size: [0.05, 0.05, 0.25]}
+  - {center: [1.22, 0.61], size: [0.05, 0.05, 0.25]}
+  - {center: [1.83, 0.61], size: [0.05, 0.05, 0.25]}
+  - {center: [0.0, 1.22], size: [0.05, 0.05, 0.25]}
+  - {center: [0.61, 1.22], size: [0.05, 0.05, 0.25]}
+  - {center: [1.22, 1.22], size: [0.05, 0.05, 0.25]}
+  - {center: [1.83, 1.22], size: [0.05, 0.05, 0.25]}
+  - {center: [0.0, 1.83], size: [0.05, 0.05, 0.25]}
+  - {center: [0.61, 1.83], size: [0.05, 0.05, 0.25]}
+  - {center: [1.22, 1.83], size: [0.05, 0.05, 0.25]}
+  - {center: [1.83, 1.83], size: [0.05, 0.05, 0.25]}
+
+# Custom48h12 tags, only built in camera worlds. position is the tag centre,
+# 1 mm in front of the wall face, yaw is the direction the printed face points
+# to and size is the detection edge as in mbot_vision tags_custom48h12.yaml.
+tags:
+  - {id: 1, position: [1.819, 0.305, 0.1], yaw: 3.14159, size: 0.054}   # east wall, seen from the spawn
+  - {id: 2, position: [0.305, 1.819, 0.1], yaw: -1.5708, size: 0.054}   # north wall of the top left cell
+
+spawn: {x: 0.305, y: 0.305, yaw: 0.0}

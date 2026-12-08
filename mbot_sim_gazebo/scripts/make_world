@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Build world.sdf, ground_truth.pgm/yaml and spawn.yaml from a layout.
+
+Usage: make_world LAYOUT [-o OUT_DIR] [--camera]
+"""
+
+import sys
+
+from mbot_sim_gazebo.world_builder import main
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,15 @@
+# colcon
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editors and local settings
+.vscode/
+.idea/
+*.swp
+docker/.env

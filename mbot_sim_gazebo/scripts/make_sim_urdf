@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Make the Gazebo-ready MBot URDF from mbot_description.
+
+Usage: make_sim_urdf (URDF | --xacro [XACRO]) [-o OUT] [--seed N]
+                     [--geometry-error E] [--visual simple|mesh] [--camera]
+"""
+
+import sys
+
+from mbot_sim_gazebo.urdf_injector import main
+
+if __name__ == '__main__':
+    sys.exit(main())

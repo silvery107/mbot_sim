@@ -1,0 +1,11 @@
+# Botlab maze2, built from the SLAM map of the real maze
+# (mbot_ros_labs/mbot_nav/maps/maze2).
+# The map frame starts at the robot's first pose, so the robot spawns at the
+# origin (about 0.23 m from the nearest wall).
+name: maze2
+kind: occupancy
+map: maps/maze2.yaml
+wall_height: 0.25
+fill_enclosed_unknown: true      # the post interiors are unknown in the map
+spawn: {x: 0.0, y: 0.0, yaw: 0.0}
+tags: []
