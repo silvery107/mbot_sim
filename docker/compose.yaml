@@ -8,7 +8,8 @@
 # On Linux, build with your own ids so files in the mounted labs repo stay yours:
 #   MBOT_UID=$(id -u) MBOT_GID=$(id -g) docker compose build
 #
-# Run only one of sim, sim-gpu, sim-x11 and vnc at a time (they share host ports).
+# Run only one of sim, sim-gpu, sim-x11, sim-gpu-x11 and vnc at a time (they
+# share host ports).
 
 name: mbot_sim
 
@@ -39,10 +40,10 @@ services:
     extends:
       service: sim
     profiles: [gpu]
-    environment:
+    environment: &nvidia-env
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: all
-    deploy:
+    deploy: &nvidia-deploy
       resources:
         reservations:
           devices:
@@ -58,12 +59,48 @@ services:
     extends:
       service: sim
     profiles: [x11]
-    environment:
+    environment: &x11-env
       DISPLAY: ${DISPLAY:-:0}
       XAUTHORITY: /tmp/.Xauthority
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
+
+  # Linux desktop with an NVIDIA GPU: like sim-x11, but Gazebo, the camera and
+  # rviz2 render on the GPU (needs the NVIDIA Container Toolkit):
+  #   docker compose --profile gpu-x11 up -d sim-gpu-x11
+  # On a laptop whose display runs on the integrated GPU, also set
+  # __NV_PRIME_RENDER_OFFLOAD=1 and __GLX_VENDOR_LIBRARY_NAME=nvidia.
+  sim-gpu-x11:
+    extends:
+      service: sim
+    profiles: [gpu-x11]
+    environment:
+      <<: [*nvidia-env, *x11-env]
+    deploy: *nvidia-deploy
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
+
+  # Developing mbot_sim itself: sim-x11 plus this repository mounted at
+  # /ws/src/mbot_sim. Build the packages you change in the container. Their
+  # overlay in /ws/install shadows the copy in the image, so there is no image
+  # rebuild until a release:
+  #   docker compose --profile dev up -d sim-dev
+  #   docker compose exec sim-dev bash
+  #   cd /ws && colcon build --symlink-install --packages-select mbot_sim_gazebo mbot_sim_emulators mbot_sim_tools
+  # then open a new shell (or source /ws/install/setup.bash). With
+  # --symlink-install, Python, launch, config and RViz files take effect without
+  # another build. C++ changes need the colcon build again.
+  sim-dev:
+    extends:
+      service: sim
+    profiles: [dev]
+    environment: *x11-env
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
+      - ..:/ws/src/mbot_sim
 
   # Windows for a running `sim` on a Linux desktop. The container joins the
   # network and IPC namespaces of `sim`, so the Gazebo GUI and ROS tools (rviz2,
