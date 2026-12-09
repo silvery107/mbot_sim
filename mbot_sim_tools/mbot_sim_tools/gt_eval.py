@@ -20,6 +20,7 @@ from mbot_sim_tools.geometry import evaluate_trajectory, path_length
 from mbot_sim_tools.maps import compare_maps, load_map
 from mbot_sim_tools.stats import summarize
 import numpy as np
+import yaml
 
 GROUND_TRUTH_TOPIC = '/sim/ground_truth'
 SIM_OUTPUT_DIR = Path('/tmp/mbot_sim')
@@ -133,6 +134,9 @@ def run_pose(args):
     final = r.position_error[-1]
     drift = f' ({100 * final / length:.1f} % of path)' if length > 0.1 else ''
     print(f'final error: {final:.3f} m{drift}, {math.degrees(r.heading_error[-1]):.2f} deg')
+    gx, gy, gyaw = r.gt[-1]
+    print(f'true final pose: x {gx:.3f} m, y {gy:.3f} m, heading {math.degrees(gyaw):.1f} deg '
+          '(world frame)')
     if args.csv:
         write_csv(args.csv, r)
         print(f'wrote {args.csv}')
@@ -146,12 +150,22 @@ def run_map(args):
         print('give --truth <ground_truth.yaml> or --world <name>', file=sys.stderr)
         return 2
     estimate, truth = load_map(args.map), load_map(truth_path)
-    x, y, yaw_deg = args.world_to_map
+    if args.world_to_map is not None:
+        (x, y, yaw_deg), how = args.world_to_map, 'given'
+    else:
+        # slam_toolbox's map frame starts at odom, which starts at the spawn pose.
+        spawn_path = Path(truth_path).parent / 'spawn.yaml'
+        spawn = yaml.safe_load(spawn_path.read_text()) if spawn_path.is_file() else None
+        if spawn:
+            x, y, yaw_deg = spawn['x'], spawn['y'], math.degrees(spawn['yaw'])
+            how = 'spawn pose'
+        else:
+            (x, y, yaw_deg), how = (0.0, 0.0, 0.0), 'identity'
     c = compare_maps(estimate, truth, (x, y, math.radians(yaw_deg)), args.tolerance,
                      args.truth_cells)
     print(f'map {args.map} ({estimate.resolution:g} m) vs ground truth {truth_path} '
           f'({truth.resolution:g} m)')
-    print(f'world -> map: x {x:.3f} m, y {y:.3f} m, yaw {yaw_deg:.1f} deg, '
+    print(f'world -> map ({how}): x {x:.3f} m, y {y:.3f} m, yaw {yaw_deg:.1f} deg, '
           f'tolerance {args.tolerance:g} m')
     print(f'precision {c.precision:.3f} ({c.map_cells_matched}/{c.num_map_cells} occupied map '
           f'cells near a wall)')
@@ -191,9 +205,11 @@ def _parser():
     cmp_map.add_argument('--truth', help='ground-truth map YAML')
     cmp_map.add_argument('--world', help=f'world name, reads {SIM_OUTPUT_DIR}/<world>/'
                          'ground_truth.yaml when --truth is not given')
-    cmp_map.add_argument('--world-to-map', type=float, nargs=3, default=(0.0, 0.0, 0.0),
+    cmp_map.add_argument('--world-to-map', type=float, nargs=3, default=None,
                          metavar=('X', 'Y', 'YAW_DEG'),
-                         help='pose of the map frame in the world (default: identity)')
+                         help='pose of the map frame in the world (default: the spawn pose '
+                              'from spawn.yaml next to the ground truth, where slam_toolbox '
+                              'starts its map, else identity)')
     cmp_map.add_argument('--tolerance', type=float, default=0.02,
                          help='match distance between cell centres in m (default: 0.02)')
     cmp_map.add_argument('--truth-cells', choices=('surface', 'all'), default='surface',

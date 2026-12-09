@@ -10,7 +10,8 @@ The interface itself is specified in [../docs/DESIGN.md](../docs/DESIGN.md), sec
 | `ros2 run mbot_sim_tools mbot_sim_contract --bag <bag>` | Runs the same checks on a recorded bag (directory or `.mcap` file). |
 | `ros2 run mbot_sim_tools mbot_sim_doctor` | Checks ROS discovery settings, CPUs, memory, the OpenGL renderer, the Gazebo real-time factor and the `/scan` and `/odom` rates, with a fix for every warning. |
 | `ros2 run mbot_sim_tools mbot_sim_gt_eval pose --frame odom` | Records `/sim/ground_truth` and the TF `odom -> base_footprint` (or `--frame map`) and reports position and heading errors. `--csv` writes every sample. |
-| `ros2 run mbot_sim_tools mbot_sim_gt_eval map my_map.yaml --world maze1` | Compares a `map_saver` map with `/tmp/mbot_sim/maze1/ground_truth.yaml` and reports precision and recall of occupied cells within 2 cm. |
+| `ros2 run mbot_sim_tools mbot_sim_gt_eval map my_map.yaml --world maze1` | Compares a `map_saver` map with `/tmp/mbot_sim/maze1/ground_truth.yaml` and reports precision and recall of occupied cells within 2 cm. The map frame is taken to start at the spawn pose, as slam_toolbox's does (`--world-to-map` to change it). |
+| `ros2 run mbot_sim_tools mbot_sim_initial_pose` | Start while slam_toolbox runs, then stop SLAM and start a navigation launch with the saved map: sends AMCL the robot's pose on that map, with no clicking. (RViz's 2D Pose Estimate reaches AMCL only when RViz uses the map frame.) `--truth` sends the ground-truth pose, for maps in the world frame. |
 
 ## The reference contract
 

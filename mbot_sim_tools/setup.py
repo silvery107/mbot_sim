@@ -26,6 +26,7 @@ setup(
             'mbot_sim_contract = mbot_sim_tools.contract:main',
             'mbot_sim_doctor = mbot_sim_tools.doctor:main',
             'mbot_sim_gt_eval = mbot_sim_tools.gt_eval:main',
+            'mbot_sim_initial_pose = mbot_sim_tools.initial_pose:main',
             'mbot_sim_extract_contract = mbot_sim_tools.extract_contract:main',
             'mbot_sim_selftest = mbot_sim_tools.selftest:main',
         ],
