@@ -65,6 +65,50 @@ def _render_bridge_config(template_path, out_path, world_name, camera):
     return out_path
 
 
+RVIZ_CONFIGS = {'sim': 'sim.rviz', 'camera': 'sim_camera.rviz',
+                'camera_map': 'sim_camera_map.rviz', 'navigation': 'sim_navigation.rviz'}
+
+
+def _window_actions(sim_share, out_dir, world, gui, rviz, rviz_config, camera):
+    """Gazebo GUI on the left half of the primary monitor, RViz on the right half."""
+    from mbot_sim_gazebo import gui_layout
+
+    left, right = gui_layout.split_monitor(gui_layout.monitor_area())
+    bounds = gui_layout.wall_bounds(world['ground_truth_yaml'])
+    actions = []
+    if gui:
+        gui_config = gui_layout.write_gazebo_gui_config(
+            os.path.join(sim_share, 'config', 'gui.config.in'),
+            os.path.join(out_dir, 'gui.config'), left, gui_layout.gazebo_camera_pose(bounds))
+        actions.append(ExecuteProcess(
+            name='gz_gui', cmd=['gz', 'sim', '-g', '--gui-config', gui_config], output='screen'))
+    if rviz:
+        name = rviz_config or ('camera' if camera else 'sim')
+        source = (name if name.endswith('.rviz')
+                  else os.path.join(sim_share, 'rviz', RVIZ_CONFIGS[name]))
+        # odom, and the map frame of slam_toolbox, start at the spawn pose. A map
+        # frame can also be the world frame (the ground-truth map), so map-frame
+        # layouts are fitted to both.
+        spawn = world['spawn']
+        in_spawn = gui_layout.bounds_in_frame(
+            bounds, (float(spawn['x']), float(spawn['y']), float(spawn['yaw'])))
+
+        def write(path, out):
+            view = (gui_layout.union_bounds(in_spawn, bounds)
+                    if gui_layout.fixed_frame(path) == 'map' else in_spawn)
+            return gui_layout.write_rviz_config(path, out, right, view)
+
+        # Write every layout next to the world files, so RViz can switch to another
+        # one (File > Open Config) without a restart, e.g. from odom to map frame.
+        for other in RVIZ_CONFIGS.values():
+            write(os.path.join(sim_share, 'rviz', other), os.path.join(out_dir, other))
+        config = write(source, os.path.join(out_dir, os.path.basename(source)))
+        actions.append(Node(
+            package='rviz2', executable='rviz2', name='rviz2', output='screen',
+            arguments=['-d', config]))
+    return actions
+
+
 def _launch_setup(context):
     from mbot_sim_gazebo.layout import load_layout, resolve_layout
     from mbot_sim_gazebo.urdf_injector import inject
@@ -83,6 +127,10 @@ def _launch_setup(context):
     rviz = flag('rviz')
     geometry_error = float(arg('geometry_error'))
     visual = arg('visual')
+    rviz_config = arg('rviz_config')
+    if rviz_config and not rviz_config.endswith('.rviz') and rviz_config not in RVIZ_CONFIGS:
+        raise ValueError(f"rviz_config '{rviz_config}': use one of "
+                         f"{', '.join(RVIZ_CONFIGS)} or a path to an .rviz file")
 
     sim_share = get_package_share_directory('mbot_sim_gazebo')
     description_share = get_package_share_directory('mbot_description')
@@ -166,14 +214,8 @@ def _launch_setup(context):
         actions.append(Node(
             package='mbot_sim_emulators', executable='camera_relay', name='camera',
             output='screen'))
-    if gui:
-        actions.append(ExecuteProcess(name='gz_gui', cmd=['gz', 'sim', '-g'], output='screen'))
-    if rviz:
-        actions.append(Node(
-            package='rviz2', executable='rviz2', name='rviz2', output='screen',
-            # Camera worlds add a Camera image panel (rviz/sim_camera.rviz).
-            arguments=['-d', os.path.join(
-                sim_share, 'rviz', 'sim_camera.rviz' if camera else 'sim.rviz')]))
+    if gui or rviz:
+        actions += _window_actions(sim_share, out_dir, world, gui, rviz, rviz_config, camera)
     return actions
 
 
@@ -205,6 +247,12 @@ def generate_launch_description():
             'geometry_error', default_value='0.01',
             description='Max relative error of the true wheel radii and track'),
         DeclareLaunchArgument('rviz', default_value='false', description='Start RViz'),
+        DeclareLaunchArgument(
+            'rviz_config', default_value='',
+            description='RViz layout: sim (robot and scan in odom), camera (adds the map, '
+                        'AMCL particles, Nav2 plan and the camera image), camera_map (the '
+                        'same in the map frame), navigation (map frame, no camera) or a '
+                        'path to an .rviz file. Default: camera in camera worlds, else sim'),
     ]
 
     environment = [

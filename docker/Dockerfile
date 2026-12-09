@@ -35,6 +35,7 @@ RUN apt-get update \
       ros-jazzy-rviz2 \
       ros-jazzy-tf2-tools \
       ros-jazzy-rqt-image-view \
+      x11-xserver-utils \
       libegl1 \
       libegl-mesa0 \
       libgl1-mesa-dri \
