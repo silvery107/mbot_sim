@@ -98,6 +98,7 @@ class Recording:
     def __init__(self):
         self.publishers = {}                  # topic -> [PublisherInfo]
         self.recv = defaultdict(list)         # topic -> receive times
+        self.stamps = defaultdict(list)       # topic -> header stamps (odometry, imu, scan)
         self.frames = defaultdict(Counter)    # topic -> Counter[(frame_id, child_frame_id)]
         self.nonzero_covariance = Counter()   # topic -> messages with a non-zero covariance
         self.scans = []                       # [ScanSample] from /scan
@@ -109,6 +110,8 @@ class Recording:
     def add(self, topic, msg_type, msg, recv_time):
         """Record one message of ROS type msg_type ('pkg/msg/Name') received at recv_time."""
         self.recv[topic].append(recv_time)
+        if msg_type in (ODOMETRY, IMU, LASER_SCAN):
+            self.stamps[topic].append(stamp_to_sec(msg.header.stamp))
         if msg_type == ODOMETRY:
             self.frames[topic][(msg.header.frame_id, msg.child_frame_id)] += 1
             if _any_nonzero(msg.pose.covariance, msg.twist.covariance):

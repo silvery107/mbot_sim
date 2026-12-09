@@ -91,7 +91,9 @@ def _topic_checks(topic, spec, rec):
         return out
 
     if 'rate_hz' in spec:
-        rate = rate_stats(rec.recv[topic])
+        # Header stamps give the publisher's rate. Receive times also carry the
+        # checker's own scheduling, which bunches messages on a busy host.
+        rate = rate_stats(rec.stamps.get(topic) or rec.recv[topic])
         hz = rate.mean_hz if rate else 0.0
         out.append(Check(f'{topic} rate [Hz]', _band(spec['rate_hz']), _g(hz),
                          _status(_in_band(hz, spec['rate_hz']))))
@@ -176,7 +178,7 @@ def _tf_checks(spec, rec):
         name = 'tf {} -> {}'.format(*key)
         band = e['rate_hz']
         samples = rec.edges.get(key)
-        rate = rate_stats(samples.recv) if samples else None
+        rate = rate_stats(samples.stamps) if samples else None
         hz = rate.mean_hz if rate else 0.0
         out.append(Check(f'{name} rate [Hz]', _band(band), _g(hz), _status(_in_band(hz, band))))
         if e.get('single_publisher'):

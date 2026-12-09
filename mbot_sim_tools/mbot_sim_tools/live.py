@@ -32,15 +32,24 @@ def _publishers(node, topic):
     return infos
 
 
-def collect_live(topics, duration, node_name):
+# Messages queued while the subscriptions connect arrive in a burst once the
+# executor spins. Their receive times would shrink the measured span and push
+# rates 5 to 15 % up on a busy host, so the window starts after this delay.
+WARMUP_S = 1.0
+
+
+def collect_live(topics, duration, node_name, warmup=WARMUP_S):
     """
-    Subscribe to topics for duration seconds of wall time.
+    Subscribe to topics for warmup + duration seconds of wall time.
 
     topics maps a topic name to a dict with 'type' ('pkg/msg/Name'),
-    'reliability' and 'durability' (contract names). Returns a Recording whose
-    publisher info comes from the ROS graph at the end of the window.
+    'reliability' and 'durability' (contract names). Messages of volatile
+    topics count only after warmup. Latched (transient local) topics count
+    from the start. Returns a Recording whose publisher info comes from the
+    ROS graph at the end of the window.
     """
     rec = Recording()
+    recording = [False]
     rclpy.init()
     node = rclpy.create_node(node_name)
     executor = SingleThreadedExecutor()
@@ -48,15 +57,21 @@ def collect_live(topics, duration, node_name):
     try:
         for topic, spec in topics.items():
             msg_type = spec['type']
+            latched = spec['durability'] == 'transient_local'
 
-            def callback(msg, topic=topic, msg_type=msg_type):
-                rec.add(topic, msg_type, msg, time.time())
+            def callback(msg, topic=topic, msg_type=msg_type, latched=latched):
+                if latched or recording[0]:
+                    rec.add(topic, msg_type, msg, time.time())
 
             node.create_subscription(
                 get_message(msg_type), topic, callback,
                 subscription_qos(spec['reliability'], spec['durability'], msg_type))
-        end = time.monotonic() + duration
+        start = time.monotonic()
         try:
+            while time.monotonic() < start + warmup:
+                executor.spin_once(timeout_sec=0.05)
+            recording[0] = True
+            end = time.monotonic() + duration
             while time.monotonic() < end:
                 executor.spin_once(timeout_sec=0.05)
         except ExternalShutdownException:
