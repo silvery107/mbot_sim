@@ -8,8 +8,9 @@ mbot_control_node:            # base_emulator
     base_radius: 0.085        # m, nominal B (half track)
     ticks_per_rev: 3744       # gear 78 x resolution 48
     loop_rate: 100.0          # Hz
-    odom_rate: 25.0           # Hz, /odom and odom -> base_footprint TF
-    imu_rate: 100.0           # Hz
+    odom_rate: 23.6           # Hz, /odom and odom -> base_footprint TF, as measured on
+                              # the robot (maze1 bag). The firmware timer is 25 Hz.
+    imu_rate: 94.5            # Hz, as measured on the robot (firmware timer 100 Hz)
     encoders_rate: 50.0       # Hz
     motor_vel_rate: 100.0     # Hz
     cmd_timeout: 1.0          # s, older commands give zero wheel speed

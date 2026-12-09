@@ -74,8 +74,8 @@ public:
     geometry_.base_radius = declare_parameter<double>("base_radius", 0.085);
     ticks_per_rev_ = static_cast<int>(declare_parameter<int64_t>("ticks_per_rev", 3744));
     loop_rate_ = declare_parameter<double>("loop_rate", 100.0);
-    const double odom_rate = declare_parameter<double>("odom_rate", 25.0);
-    const double imu_rate = declare_parameter<double>("imu_rate", 100.0);
+    const double odom_rate = declare_parameter<double>("odom_rate", 23.6);
+    const double imu_rate = declare_parameter<double>("imu_rate", 94.5);
     const double encoders_rate = declare_parameter<double>("encoders_rate", 50.0);
     const double motor_vel_rate = declare_parameter<double>("motor_vel_rate", 100.0);
     cmd_timeout_ = declare_parameter<double>("cmd_timeout", 1.0);

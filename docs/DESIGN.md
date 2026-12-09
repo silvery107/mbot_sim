@@ -87,9 +87,9 @@ Measured on the real robot (maze1 bag) unless noted.
 | Topic | Type | Publisher (sim) | QoS | Rate | Frame |
 |---|---|---|---|---|---|
 | `/cmd_vel` | geometry_msgs/Twist | students | sub: reliable, depth 10 | | |
-| `/odom` | nav_msgs/Odometry | base_emulator | reliable, volatile, depth 10 | 23.6 Hz (use 25) | `odom` -> child `base_footprint`, all covariances 0 |
+| `/odom` | nav_msgs/Odometry | base_emulator | reliable, volatile, depth 10 | 23.6 Hz | `odom` -> child `base_footprint`, all covariances 0 |
 | `/tf` odom->base_footprint | tf2_msgs/TFMessage | base_emulator (via tf2_ros::TransformBroadcaster) | reliable | same instant and stamp as each `/odom` | |
-| `/imu` | sensor_msgs/Imu | base_emulator | best effort, depth 10 | 94.5 Hz (use 100) | `base_link`, covariances 0 |
+| `/imu` | sensor_msgs/Imu | base_emulator | best effort, depth 10 | 94.5 Hz | `base_link`, covariances 0 |
 | `/encoders` | mbot_interfaces/Encoders | base_emulator | best effort | 50 Hz | |
 | `/motor_vel` | mbot_interfaces/MotorVelocity | base_emulator | best effort | 100 Hz | |
 | `/battery_adc` | mbot_interfaces/BatteryADC | base_emulator | best effort | 5 Hz | |
@@ -276,11 +276,15 @@ existing link or joint:
 
 Parameters (defaults in `config/emulators.yaml`):
 `wheel_radius 0.04183`, `base_radius 0.085`, `ticks_per_rev 3744`,
-`loop_rate 100.0`, `odom_rate 25.0`, `imu_rate 100.0`, `encoders_rate 50.0`,
+`loop_rate 100.0`, `odom_rate 23.6`, `imu_rate 94.5`, `encoders_rate 50.0`,
 `motor_vel_rate 100.0`, `cmd_timeout 1.0`, `wheel_time_constant 0.10`,
 `max_wheel_speed 30.0` (rad/s), `gyro_noise_std 0.005`, `gyro_bias_std 0.004`,
 `accel_noise_std 0.15`, `seed 0`, `ground_truth_is_relative false`,
 `spawn_x/spawn_y/spawn_yaw 0`.
+
+`odom_rate` and `imu_rate` follow the rates measured on the robot (maze1 bag),
+not the firmware timers (25 and 100 Hz). Student code then sees the robot's
+rates, and the contract check stays inside its band when the host is busy.
 
 Behaviour per loop tick (`loop_rate`, wall timer):
 1. Select the active command (last received type). If older than `cmd_timeout`,
