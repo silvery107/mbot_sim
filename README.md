@@ -114,10 +114,17 @@ Topics under `/sim/` are internal to the simulator. Student code must not use th
 | `distortion` | `true` | lidar beams measured over the sweep, as on the real RPLidar |
 | `visual` | `simple` | `simple` replaces the 29 MB chassis mesh by a box, `mesh` keeps it |
 | `geometry_error` | `0.01` | max relative error of the true wheel radii and track |
-| `rviz` | `false` | start RViz with `mbot_sim_gazebo/rviz/sim.rviz` (`sim_camera.rviz`, with a Camera image panel, when `camera:=true`). Same display rule as `gui` |
+| `rviz` | `false` | start RViz. Same display rule as `gui` |
+| `rviz_config` | `sim` (`camera` with `camera:=true`) | RViz layout: `sim` (robot, scan and odometry in `odom`), `camera` (in `odom`: robot, scan, map, AMCL particles, Nav2 plan, and the camera image with detected tag frames drawn on it), `navigation` (map frame, map, AMCL particles and the Nav2 plan, with 2D Pose Estimate), or a path to an `.rviz` file |
+
+With `gui:=true` and `rviz:=true` the Gazebo window opens on the left half of
+the primary monitor and RViz on the right half. Both views are fitted to the
+walls of the world, and RViz shows only its 3D view (and the camera image).
+The layouts come from `config/gui.config.in` and `rviz/*.rviz`.
 
 Generated files (`world.sdf`, `mbot.urdf`, `bridge.yaml`, `ground_truth.pgm/yaml`,
-`spawn.yaml`) are written to `/tmp/mbot_sim/<world>/` on every launch.
+`spawn.yaml`, `gui.config`, the RViz layout) are written to `/tmp/mbot_sim/<world>/`
+on every launch.
 
 ## Worlds
 
@@ -140,8 +147,11 @@ Generated files (`world.sdf`, `mbot.urdf`, `bridge.yaml`, `ground_truth.pgm/yaml
 
 ## Known gaps
 
-- **Camera rate.** Without a GPU the camera renders on the CPU at about 6 to 8 Hz
-  instead of 10 Hz. Lidar worlds need no rendering at all.
+- **Camera rate.** Gazebo renders the camera at 10 Hz on an NVIDIA GPU, and on
+  the CPU of the 28-core test host. ROS nodes receive fewer frames than that:
+  `apriltag_node` processed about 1 to 2 Hz on the GPU, because the 900 KB
+  images get dropped on their way between processes. Detection still works,
+  only less often. Lidar worlds need no rendering at all.
 - **apriltag_ros memory.** `apriltag_node` with the course's Custom48h12 family
   uses about 4.6 GB of RAM (measured in this image). Give Docker at least 8 GB
   when you run the AprilTag pipeline.
@@ -162,16 +172,16 @@ Generated files (`world.sdf`, `mbot.urdf`, `bridge.yaml`, `ground_truth.pgm/yaml
   `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`, so ROS traffic stays inside it. Use
   Foxglove, or open more shells with `docker compose exec sim bash`.
 - **Foxglove cannot connect.** Check that `foxglove_bridge` is running and that
-  nothing else on the host uses port 8765. Only one of the `sim`, `sim-gpu` and
-  `vnc` services can run at a time.
+  nothing else on the host uses port 8765. Only one of the `sim`, `sim-x11`,
+  `sim-gpu`, `sim-gpu-x11` and `vnc` services can run at a time.
 - **No `/scan` or `/odom`.** Look for errors from `gz_server` and `spawn_mbot` in
   the launch output. `ros2 topic hz /sim/ground_truth` should show about 200 Hz once
   the robot is spawned. Gazebo command line tools only see the simulation with
   the same `GZ_IP` as the launch (the image sets `GZ_IP=127.0.0.1`).
 - **The robot moves slower than commanded or the sim lags.** Gazebo should run at
   real-time factor 1 (`gz topic -e -t /world/maze1/stats -n 1`). The camera is the most
-  expensive part: keep `camera:=false` unless you need it, or use the GPU service
-  (`docker compose --profile gpu up -d sim-gpu`, needs the NVIDIA Container Toolkit).
+  expensive part: keep `camera:=false` unless you need it, or use a GPU service
+  (see the NVIDIA GPU item below).
 - **`gui:=true` / `rviz:=true` on a Linux desktop.** Run the `sim-x11` service
   instead of `sim` (same container plus your X display), then launch as usual:
   ```bash
@@ -179,15 +189,29 @@ Generated files (`world.sdf`, `mbot.urdf`, `bridge.yaml`, `ground_truth.pgm/yaml
   docker compose --profile x11 up -d sim-x11
   docker compose exec sim-x11 bash
   ```
+- **NVIDIA GPU on Linux.** Install the
+  [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+  once, then use `sim-gpu` (no windows) or `sim-gpu-x11` (windows on your
+  desktop, like `sim-x11`). The image is the same, only the container differs:
+  ```bash
+  docker compose down
+  docker compose --profile gpu-x11 up -d sim-gpu-x11
+  docker compose exec sim-gpu-x11 bash
+  ```
+  Gazebo, the camera and RViz then render on the GPU. On an RTX 4090 the sim
+  keeps a real-time factor of 1.0 with the Gazebo window, RViz and the camera
+  open, and Gazebo renders the camera at the full 10 Hz (see Known gaps for
+  the rate ROS nodes receive).
 - **Gazebo window, RViz and rqt on a Linux desktop.** With `sim` running, open
   windows from the `gui` service, which shares the network and IPC of `sim`:
   ```bash
   docker compose --profile gui run --rm gui
   docker compose --profile gui run --rm gui rviz2 -d /opt/mbot_ws/install/share/mbot_sim_gazebo/rviz/sim.rviz
   ```
-  The first command opens the Gazebo window. Rendering runs on the CPU and slows
-  the sim (real-time factor about 0.9 with the Gazebo window open), so close
-  windows you do not need. A `sim` container created before this service existed
+  The first command opens the Gazebo window. Rendering runs on the CPU. The
+  image limits its render threads (`LP_NUM_THREADS`, a quarter of the cores)
+  so the sim keeps real time, but on a small laptop close windows you do not
+  need. A `sim` container created before this service existed
   must be recreated once (`docker compose up -d sim`).
 - **GUI on macOS or Windows.** Use Foxglove, or the optional noVNC desktop:
   `docker compose --profile vnc build vnc`, `docker compose --profile vnc up -d vnc`,
@@ -198,3 +222,23 @@ Generated files (`world.sdf`, `mbot.urdf`, `bridge.yaml`, `ground_truth.pgm/yaml
   before `docker compose up`.
 - **Multi-arch image for a class registry.** From the `Codebase` directory:
   `docker buildx build --platform linux/amd64,linux/arm64 -f mbot_sim/docker/Dockerfile -t <registry>/mbot_sim:jazzy --push .`
+
+## Developing the sim
+
+Students get the sim built into the image. To change mbot_sim itself, use the
+`sim-dev` service, which also mounts this repository at `/ws/src/mbot_sim`, and
+build only what you change in the container (about 25 s for all three
+packages):
+
+```bash
+docker compose down
+docker compose --profile dev up -d sim-dev
+docker compose exec sim-dev bash
+cd /ws && colcon build --symlink-install --packages-select mbot_sim_gazebo mbot_sim_emulators mbot_sim_tools
+```
+
+New shells pick up the overlay in `/ws/install`, which shadows the copy in the
+image. With `--symlink-install`, Python, launch, config and RViz files take
+effect without another build. C++ changes need the `colcon build` again.
+Rebuild the image only for a release, and check the release on that image.
+
