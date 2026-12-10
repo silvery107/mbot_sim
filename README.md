@@ -6,11 +6,12 @@ and on the real robot: topics, message types, QoS, frame ids, TF tree, rates
 and scan timing match the real robot. Everything runs on the wall clock (no
 `/clock`, no `use_sim_time`).
 
-![Gazebo and RViz running the grid_maze_example world](docs/images/sim_gazebo_rviz.png)
+![The MBot exploring the grid_maze_example world in Gazebo and RViz](docs/images/cover.jpg)
 
-*The `grid_maze_example` world with `camera:=true`. Left: the Gazebo window
-with the MBot and two AprilTags. Right: RViz with the laser scan, the robot
-model and the camera image.*
+*The course's exploration launch mapping `grid_maze_example`. Left: Gazebo,
+with the lab's yellow maze panels and blue posts. Right: RViz, with the
+robot's camera image (AprilTag 2 detected, outlined in green) and the map
+slam_toolbox is building.*
 
 The sim replaces only the three robot drivers: the Pico firmware
 (`mbot_control_node`), the RPLidar driver (`sllidar_node`) and the camera
