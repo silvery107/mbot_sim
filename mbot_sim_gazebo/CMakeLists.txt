@@ -9,6 +9,7 @@ ament_python_install_package(${PROJECT_NAME})
 install(PROGRAMS
   scripts/make_world
   scripts/make_sim_urdf
+  scripts/tag_markers
   DESTINATION lib/${PROJECT_NAME}
 )
 

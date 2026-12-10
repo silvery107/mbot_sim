@@ -115,7 +115,7 @@ Topics under `/sim/` are internal to the simulator. Student code must not use th
 | `visual` | `simple` | `simple` replaces the 29 MB chassis mesh by a box, `mesh` keeps it |
 | `geometry_error` | `0.01` | max relative error of the true wheel radii and track |
 | `rviz` | `false` | start RViz. Same display rule as `gui` |
-| `rviz_config` | `sim` (`camera` with `camera:=true`) | RViz layout: `sim` (robot, scan and odometry in `odom`), `camera` (in `odom`: robot, scan, map, AMCL particles, Nav2 plan, and the camera image with detected tag frames drawn on it), `navigation` (map frame, map, AMCL particles and the Nav2 plan, with 2D Pose Estimate), or a path to an `.rviz` file |
+| `rviz_config` | `sim` (`camera` with `camera:=true`) | RViz layout: `sim` (robot, scan and odometry in `odom`), `camera` (in `odom`: robot, scan, map, AMCL particles, Nav2 plan, and the camera image with each detected tag outlined in green, with its axes and id), `navigation` (map frame, map, AMCL particles and the Nav2 plan, with 2D Pose Estimate), or a path to an `.rviz` file |
 
 With `gui:=true` and `rviz:=true` the Gazebo window opens on the left half of
 the primary monitor and RViz on the right half. Both views are fitted to the

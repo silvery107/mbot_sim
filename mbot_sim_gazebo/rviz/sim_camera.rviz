@@ -144,24 +144,22 @@ Visualization Manager:
       Reliability Policy: Reliable
       Value: /plan
     Value: true
-  - Class: rviz_default_plugins/TF
+  - Class: rviz_default_plugins/MarkerArray
     Enabled: true
-    Filter (blacklist): ''
-    Filter (whitelist): tag
-    Frame Timeout: 15
-    Frames:
-      All Enabled: true
-    Marker Scale: 0.35
-    Name: TF
-    Show Arrows: false
-    Show Axes: true
-    Show Names: true
-    Update Interval: 0
+    Name: Tags
+    Namespaces:
+      {}
+    Topic:
+      Depth: 10
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /sim/tag_markers
     Value: true
   - Class: rviz_default_plugins/Camera
     Enabled: true
     Far Plane Distance: 100
-    Image Rendering: background and overlay
+    Image Rendering: background
     Name: Camera
     Overlay Alpha: 0.8
     Topic:
@@ -178,7 +176,7 @@ Visualization Manager:
       LaserScan: false
       ParticleCloud: false
       Plan: false
-      TF: true
+      Tags: true
       Value: true
     Zoom Factor: 1
   Enabled: true

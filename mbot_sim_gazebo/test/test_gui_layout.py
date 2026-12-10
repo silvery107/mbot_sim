@@ -197,13 +197,15 @@ def test_rviz_camera_layouts(name, frame, has_pose_tool):
     manager = yaml.safe_load((RVIZ_DIR / name).read_text())['Visualization Manager']
     assert manager['Global Options']['Fixed Frame'] == frame
     displays = {d['Name']: d for d in manager['Displays']}
-    assert {'Map', 'LaserScan', 'RobotModel', 'ParticleCloud', 'Plan', 'TF', 'Camera'} <= \
+    assert {'Map', 'LaserScan', 'RobotModel', 'ParticleCloud', 'Plan', 'Tags', 'Camera'} <= \
         set(displays)
     camera = displays['Camera']
     assert camera['Class'] == 'rviz_default_plugins/Camera'
-    # Only the tag frames are drawn over the camera image.
-    assert camera['Visibility']['TF'] is True and camera['Visibility']['Map'] is False
-    assert displays['TF']['Filter (whitelist)'] == 'tag'
+    # Only the tag detections are drawn over the camera image, in front of it.
+    assert camera['Visibility']['Tags'] is True and camera['Visibility']['Map'] is False
+    assert camera['Image Rendering'] == 'background'
+    assert displays['Tags']['Class'] == 'rviz_default_plugins/MarkerArray'
+    assert displays['Tags']['Topic']['Value'] == '/sim/tag_markers'
     tools = [t['Class'] for t in manager['Tools']]
     assert ('rviz_default_plugins/SetInitialPose' in tools) == has_pose_tool
     assert 'rviz_default_plugins/SetGoal' in tools

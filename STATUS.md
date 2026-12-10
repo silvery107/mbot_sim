@@ -54,10 +54,10 @@ CPU unless noted, because the host has no NVIDIA Container Toolkit.
 - **Demo script.** Every step of `docs/DEMO.md` was run with both windows
   rendered and checked on screenshots and data: teleop, the course's
   exploration launch, AMCL and Nav2 on the saved map, and the AprilTag
-  pipeline with the tag frame drawn on the camera image. Odometry at each
-  scan stamp matches ground truth within 0.02 deg while turning at
-  1.5 rad/s, wheels do not slip when spinning (0.01 deg after 1362 deg),
-  and the robot never touched a wall during exploration.
+  pipeline with the detected tag outlined on the camera image. Odometry
+  at each scan stamp matches ground truth within 0.02 deg while turning
+  at 1.5 rad/s, wheels do not slip when spinning (0.01 deg after
+  1362 deg), and the robot never touched a wall during exploration.
 - **Lab code.** `mapping_node`, `controller_node` and `square_publisher`
   from `mbot_ros_labs` connect and run against the sim.
 - **Unit and integration tests.** All 209 tests pass in the image

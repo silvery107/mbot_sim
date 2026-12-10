@@ -44,15 +44,17 @@ mbot_sim/
       world_builder.py           layout -> SDF world + ground-truth occupancy grid
       urdf_injector.py           mbot_description URDF -> Gazebo-ready URDF
       layout.py                  layout YAML schema + validation
+      tag_markers.py             node: AprilTag detections -> RViz markers on /sim/tag_markers
     scripts/
       make_world                 CLI wrapper around world_builder (installed to lib/)
       make_sim_urdf              CLI wrapper around urdf_injector (installed to lib/)
+      tag_markers                wrapper around the tag_markers node (installed to lib/)
     layouts/                     *.yaml world layouts
     maps/                        occupancy maps used by layouts (pgm + yaml)
     config/bridge.yaml.in        ros_gz_bridge topic template (rendered per world by the launch)
     config/emulators.yaml        default emulator parameters
     launch/sim_bringup.launch.py the one command students run instead of mbot_bringup
-    launch/sim_apriltag.launch.py  mbot_vision apriltag pipeline without camera_ros
+    launch/sim_apriltag.launch.py  mbot_vision apriltag pipeline without camera_ros, plus tag_markers
     rviz/sim.rviz, rviz/sim_camera.rviz (adds the camera image, used with camera:=true)
     test/                        pytest tests (no Gazebo needed)
   mbot_sim_emulators/            ament_cmake, C++17, rclcpp

@@ -6,6 +6,9 @@ images come from Gazebo (sim_bringup.launch.py camera:=true), so this file
 starts only the two downstream nodes, with the same names, remappings and the
 same mbot_vision tag configuration. Outputs: /image_rect, /detections and TF
 camera -> tag frames, as on the robot.
+
+It also starts tag_markers, which draws each detection (outline, axes and id)
+on /sim/tag_markers for the sim's RViz layouts.
 """
 
 from launch import LaunchDescription
@@ -39,4 +42,12 @@ def generate_launch_description():
         ],
         output='screen')
 
-    return LaunchDescription([rectify_node, apriltag_node])
+    tag_markers_node = Node(
+        package='mbot_sim_gazebo',
+        executable='tag_markers',
+        name='tag_markers',
+        parameters=[apriltag_config],
+        remappings=[('tag_markers', '/sim/tag_markers')],
+        output='screen')
+
+    return LaunchDescription([rectify_node, apriltag_node, tag_markers_node])

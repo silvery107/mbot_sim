@@ -10,7 +10,7 @@ the course's own code and commands run on the sim as on the real MBot.
 | 1. Drive the robot | Gazebo maze, the lidar scan and the camera image in RViz, keyboard teleop | Ckpt 1.4, Ckpt 2.1 |
 | 2. Autonomous mapping | SLAM and the frontier explorer map the maze on their own | Ckpt 2.3, Ckpt 3.2, Event 2 Level 1 |
 | 3. Localize and navigate | AMCL particles on the saved map, Nav2 drives to a goal clicked in RViz | Ckpt 2.2, Ckpt 3.1, Event 1 |
-| 4. AprilTags | Nav2 drives up to a tag, the detected tag frame appears on the camera image | Ckpt 4, Event 2 Level 2, Event 3 |
+| 4. AprilTags | Nav2 drives up to a tag, the detected tag is outlined in green on the camera image | Ckpt 4, Event 2 Level 2, Event 3 |
 
 Scenes 2 and 3 run the course's `mbot_navigation` launch files (slam_toolbox,
 the starter frontier explorer, AMCL and Nav2 with the course parameters),
@@ -142,9 +142,8 @@ ros2 launch mbot_sim_gazebo sim_apriltag.launch.py
 In RViz, click **2D Goal Pose** about 0.4 m in front of the tag on the east
 wall (the right edge of the maze, level with the start) and drag the arrow
 toward the wall. When the robot stops, the tag fills the middle of the
-camera image, and the detected tag frame (axes and the name
-`tagCustom48h12:1`) is drawn on it. The 3D view shows the same frame on the
-wall.
+camera image, outlined in green on its detected border, with its axes and
+the label `ID:1`. The 3D view shows the same marker on the wall.
 
 > The AprilTag nodes are the ones from mbot_vision's apriltag.launch.py
 > with the course's Custom48h12 config, minus the camera driver. Detection
@@ -167,5 +166,5 @@ When done, Ctrl-C in every tab. To remove the container, run
 | T3 prints "no TF map -> odom" | SLAM was already stopped. Run the Scene 2 command in T2 again, then `mbot_sim_initial_pose` in T3, then Scene 3. |
 | RViz shows no map in Scene 3 | Check that T3 printed "AMCL is localizing". |
 | A goal fails | Click a closer goal in free space. |
-| No tag frame on the camera image | Drive closer (about 0.4 m) with the tag in the middle of the image, and check that T3 runs `sim_apriltag.launch.py`. |
+| No green outline on the camera image | Drive closer (about 0.4 m) with the tag in the middle of the image, and check that T3 runs `sim_apriltag.launch.py`. |
 | A launch hangs after Ctrl-C | Press Ctrl-C again and wait a few seconds before relaunching. |
