@@ -44,6 +44,7 @@ mbot_sim/
       world_builder.py           layout -> SDF world + ground-truth occupancy grid
       urdf_injector.py           mbot_description URDF -> Gazebo-ready URDF
       layout.py                  layout YAML schema + validation
+      floor_assets.py            terrazzo floor texture and mesh of the worlds
       tag_markers.py             node: AprilTag detections -> RViz markers on /sim/tag_markers
     scripts/
       make_world                 CLI wrapper around world_builder (installed to lib/)
@@ -233,8 +234,14 @@ merging occupied cells into as few axis-aligned rectangles as practical
 - Physics: `max_step_size 0.001`, `real_time_factor 1.0`, dartsim.
 - World systems: Physics, UserCommands, SceneBroadcaster, Imu. Add Sensors
   (`render_engine ogre2`) only when `camera: true`.
-- Sun light without shadows, ground plane with friction 1.0.
-- One static model `maze` holding all walls and boxes (collision + visual).
+- Looks of the lab maze: a warm sun with shadows from behind the default
+  Gazebo view, a soft fill light from the opposite side, no grid.
+- Ground plane with friction 1.0. Its visual is a 20 m terrazzo floor
+  centred on the maze (`meshes/floor.obj`, texture repeated every metre).
+  The texture `materials/textures/terrazzo.png` is drawn by `floor_assets`
+  at build time, so the repository holds no image files.
+- One static model `maze` holding all walls and boxes (collision + visual):
+  walls yellow, boxes (the posts) blue, as the lab's plastic maze panels.
 - World name = layout `name` (used in the joint_state topic).
 - Camera worlds only: one static model `tag_<id>` per layout tag. The plate
   is a quad mesh (`meshes/tag_<id>_<size>.obj`, printed side faces +x of the
@@ -349,7 +356,7 @@ latest camera_info on `/camera/camera_info` with the image's header.
 
 `ros2 launch mbot_sim_gazebo sim_bringup.launch.py world:=maze1`
 arguments: `world` (layout name or path), `seed` (0), `camera` (false),
-`gui` (false), `distortion` (true), `visual` (simple), `geometry_error` (0.01),
+`gui` (false), `distortion` (true), `visual` (auto: mesh with gui, else simple), `geometry_error` (0.01),
 `rviz` (false).
 Starts: world build (OpaqueFunction, output under `/tmp/mbot_sim/<world>/`, where
 `<world>` is the layout `name`), `gz sim -s -r [--headless-rendering] world.sdf`

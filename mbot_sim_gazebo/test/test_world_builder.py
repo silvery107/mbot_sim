@@ -12,8 +12,8 @@ import yaml
 
 from mbot_sim_gazebo.layout import LayoutError, load_layout
 from mbot_sim_gazebo.world_builder import (
-    FREE, MIN_SPAWN_CLEARANCE, OCCUPIED, UNKNOWN, build, classify, fill_enclosed_unknown,
-    load_map, merge_rectangles, read_pgm, world_sdf, write_pgm)
+    BOX_COLOR, FREE, MIN_SPAWN_CLEARANCE, OCCUPIED, UNKNOWN, WALL_COLOR, build, classify,
+    fill_enclosed_unknown, load_map, merge_rectangles, read_pgm, world_sdf, write_pgm)
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT_DIR = PACKAGE_ROOT / 'layouts'
@@ -69,11 +69,17 @@ def test_world_sdf_structure(built, name):
     assert float(world.find('physics/real_time_factor').text) == 1.0
     plugins = [(p.get('filename'), p.get('name')) for p in world.findall('plugin')]
     assert plugins == BASE_SYSTEMS
+    assert world.find('scene/grid').text == 'false'
     sun = world.find("light[@name='sun']")
-    assert sun.get('type') == 'directional' and sun.find('cast_shadows').text == 'false'
+    assert sun.get('type') == 'directional' and sun.find('cast_shadows').text == 'true'
+    assert world.find("light[@name='fill']/cast_shadows").text == 'false'
     ground = world.find("model[@name='ground_plane']")
     assert ground.find('static').text == 'true'
     assert float(ground.find('link/collision/surface/friction/ode/mu').text) == 1.0
+    floor_mesh = ground.find('link/visual/geometry/mesh/uri').text
+    floor_texture = ground.find('link/visual/material/pbr/metal/albedo_map').text
+    assert floor_mesh == f"file://{Path(result['world_sdf']).parent.resolve()}/meshes/floor.obj"
+    assert Path(floor_mesh[len('file://'):]).is_file() and Path(floor_texture).is_file()
     assert [m.get('name') for m in world.findall('model')] == ['ground_plane', 'maze']
 
     maze = world.find("model[@name='maze']")
@@ -345,3 +351,19 @@ def test_make_world_cli(tmp_path, script_env):
         capture_output=True, text=True, env=script_env, timeout=120)
     assert result.returncode == 1
     assert "unknown world 'no_such_world'" in result.stderr
+
+
+def test_walls_yellow_and_posts_blue(built):
+    world = ET.parse(built('grid_maze_example')['world_sdf']).getroot().find('world')
+    colours = {}
+    for visual in world.findall("model[@name='maze']/link/visual"):
+        sx, sy, _ = map(float, visual.find('geometry/box/size').text.split())
+        kind = 'post' if max(sx, sy) <= 0.05 else 'wall'
+        colours.setdefault(kind, set()).add(visual.find('material/diffuse').text)
+    assert colours == {'wall': {WALL_COLOR}, 'post': {BOX_COLOR}}
+
+
+def test_floor_centred_on_the_maze(built):
+    world = ET.parse(built('grid_maze_example')['world_sdf']).getroot().find('world')
+    pose = world.find("model[@name='ground_plane']/link/visual/pose").text.split()
+    assert [float(v) for v in pose[:2]] == pytest.approx([0.915, 0.915], abs=1e-3)

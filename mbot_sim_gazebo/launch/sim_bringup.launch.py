@@ -127,6 +127,8 @@ def _launch_setup(context):
     rviz = flag('rviz')
     geometry_error = float(arg('geometry_error'))
     visual = arg('visual')
+    if visual == 'auto':
+        visual = 'mesh' if gui else 'simple'
     rviz_config = arg('rviz_config')
     if rviz_config and not rviz_config.endswith('.rviz') and rviz_config not in RVIZ_CONFIGS:
         raise ValueError(f"rviz_config '{rviz_config}': use one of "
@@ -241,8 +243,9 @@ def generate_launch_description():
             'distortion', default_value='true',
             description='Motion distortion of lidar scans (beams measured over the sweep)'),
         DeclareLaunchArgument(
-            'visual', default_value='simple', choices=['simple', 'mesh'],
-            description='Robot visuals: simple replaces the chassis mesh by a box'),
+            'visual', default_value='auto', choices=['auto', 'simple', 'mesh'],
+            description='Robot visuals in Gazebo: mesh is the real chassis, simple a box '
+                        '(lighter), auto uses mesh only with gui:=true'),
         DeclareLaunchArgument(
             'geometry_error', default_value='0.01',
             description='Max relative error of the true wheel radii and track'),

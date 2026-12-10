@@ -41,8 +41,8 @@ BOTTOM_MARGIN = 0.05
 CAMERA_PANEL_SHARE = 0.45
 
 # Gazebo camera: pitch below the horizon and distance per metre of world size.
-GZ_CAMERA_PITCH = 0.9
-GZ_CAMERA_DISTANCE = 0.8
+GZ_CAMERA_PITCH = 1.1
+GZ_CAMERA_DISTANCE = 0.72
 GZ_CAMERA_DISTANCE_MIN = 1.0
 
 _XRANDR_OUTPUT = re.compile(r'^\S+ connected (primary )?(\d+)x(\d+)\+(\d+)\+(\d+)')

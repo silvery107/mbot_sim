@@ -40,7 +40,9 @@ CPU unless noted, because the host has no NVIDIA Container Toolkit.
   on a 1920 x 1080 and on a 5120 x 2880 screen. This needs the limit on
   software render threads in `docker/ros_env.sh`: without it the two
   windows took 20 of the 28 cores and the factor fell to 0.3 to 0.5 on
-  the 5K screen.
+  the 5K screen. The lab look (shadows, terrazzo floor, chassis mesh in
+  the Gazebo window) keeps the factor at 0.99 to 1.0 with both windows
+  and the camera on a 2560 x 1440 screen.
 - **GPU rendering.** Tested on an RTX 4090 (driver 580) with the host
   driver mounted into the container by hand, since the toolkit is
   missing. Gazebo renders on the NVIDIA EGL device without windows and
@@ -60,8 +62,9 @@ CPU unless noted, because the host has no NVIDIA Container Toolkit.
   1362 deg), and the robot never touched a wall during exploration.
 - **Lab code.** `mapping_node`, `controller_node` and `square_publisher`
   from `mbot_ros_labs` connect and run against the sim.
-- **Unit and integration tests.** All 209 tests pass in the image
-  (`colcon test`).
+- **Unit and integration tests.** `colcon test` in the image runs
+  237 tests and none fail. The 3 tests that read the course bags skip
+  when `mbot_ros_labs` is not in the workspace.
 
 ## Not verified yet
 
@@ -78,9 +81,6 @@ CPU unless noted, because the host has no NVIDIA Container Toolkit.
 
 ## Known issues
 
-- With `visual:=mesh` the Gazebo window stays black on CPU rendering. The
-  chassis mesh has about 480k triangles. The default `visual:=simple`
-  works.
 - ROS nodes receive far fewer camera frames than Gazebo renders. On the
   GPU Gazebo renders 10 Hz, but `apriltag_node` processed only 1.2 to
   2.1 Hz with the default Fast DDS settings (CPU rendering also reaches

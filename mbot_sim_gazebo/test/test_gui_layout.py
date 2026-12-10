@@ -81,8 +81,9 @@ def test_bounds_in_frame():
 
 
 def test_gazebo_camera_looks_at_centre_from_south():
+    """The camera stands south of the centre and looks north and down at it."""
     x, y, z, roll, pitch, yaw = gazebo_camera_pose((0, 0, 2, 2))
-    assert x == pytest.approx(1) and y < 0 and z > 0
+    assert x == pytest.approx(1) and y < 1 and z > 0
     assert yaw == pytest.approx(math.pi / 2) and 0 < pitch < math.pi / 2
     # The optical axis meets the ground at the world centre.
     assert y + z / math.tan(pitch) == pytest.approx(1, abs=1e-6)

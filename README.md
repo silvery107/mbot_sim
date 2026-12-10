@@ -112,7 +112,7 @@ Topics under `/sim/` are internal to the simulator. Student code must not use th
 | `camera` | `false` | add the camera (`/camera/image_raw`, `/camera/camera_info`) |
 | `gui` | `false` | start the Gazebo GUI. Only where the shell has a display: in the `sim` container use the `gui` service instead (see Troubleshooting) |
 | `distortion` | `true` | lidar beams measured over the sweep, as on the real RPLidar |
-| `visual` | `simple` | `simple` replaces the 29 MB chassis mesh by a box, `mesh` keeps it |
+| `visual` | `auto` | `mesh` draws the real chassis in Gazebo, `simple` a box instead of the 29 MB mesh, `auto` uses `mesh` only with `gui:=true` |
 | `geometry_error` | `0.01` | max relative error of the true wheel radii and track |
 | `rviz` | `false` | start RViz. Same display rule as `gui` |
 | `rviz_config` | `sim` (`camera` with `camera:=true`) | RViz layout: `sim` (robot, scan and odometry in `odom`), `camera` (in `odom`: robot, scan, map, AMCL particles, Nav2 plan, and the camera image with each detected tag outlined in green, with its axes and id), `navigation` (map frame, map, AMCL particles and the Nav2 plan, with 2D Pose Estimate), or a path to an `.rviz` file |

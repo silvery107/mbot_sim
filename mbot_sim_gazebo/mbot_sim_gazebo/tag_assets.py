@@ -115,8 +115,8 @@ def plate_edge(size: float) -> float:
     return size / BORDER_CELLS * (TAG_CELLS + 2 * MARGIN_CELLS)
 
 
-def write_png(path: Path, image: np.ndarray):
-    """Minimal 8-bit greyscale PNG writer (no image library needed)."""
+def write_png(path: Path, image: np.ndarray, level: int = 9):
+    """Minimal 8-bit greyscale (h, w) or RGB (h, w, 3) PNG writer (no image library needed)."""
     import struct
     import zlib
 
@@ -124,11 +124,12 @@ def write_png(path: Path, image: np.ndarray):
         body = kind + data
         return struct.pack('>I', len(data)) + body + struct.pack('>I', zlib.crc32(body))
 
-    height, width = image.shape
+    height, width = image.shape[:2]
+    color_type = 2 if image.ndim == 3 else 0
     raw = b''.join(b'\x00' + image[r].tobytes() for r in range(height))
     png = (b'\x89PNG\r\n\x1a\n'
-           + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 0, 0, 0, 0))
-           + chunk(b'IDAT', zlib.compress(raw, 9))
+           + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, color_type, 0, 0, 0))
+           + chunk(b'IDAT', zlib.compress(raw, level))
            + chunk(b'IEND', b''))
     path.write_bytes(png)
 

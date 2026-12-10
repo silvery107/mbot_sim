@@ -51,8 +51,12 @@ TAG_BORDER_CELLS = 6             # its detection border, which apriltag_ros `siz
 TAG_THICKNESS = 0.001
 TAG_TEXTURE = 'materials/textures/tag48_12_{id:05d}.png'
 
-WALL_COLOR = '0.85 0.75 0.6 1'
-GROUND_COLOR = '0.8 0.8 0.8 1'
+# Looks of the lab maze: yellow plastic panels, blue posts, terrazzo floor
+# (floor_assets). The lights are a warm sun with shadows and a soft fill.
+WALL_COLOR = '1.0 0.76 0.05 1'
+BOX_COLOR = '0.12 0.55 0.95 1'
+GROUND_COLOR = '0.72 0.71 0.68 1'
+ROOM_COLOR = '0.86 0.86 0.84 1'
 
 
 @dataclass
@@ -100,6 +104,7 @@ class Solid:
     sy: float
     sz: float
     yaw: float = 0.0
+    kind: str = 'wall'      # 'wall' or 'box', only changes the colour
 
     def spans_height(self, z: float) -> bool:
         return self.z - self.sz / 2.0 <= z <= self.z + self.sz / 2.0
@@ -334,7 +339,7 @@ def segment_solids(layout: Layout) -> list[Solid]:
             length + wall.thickness, wall.thickness, wall.height,
             math.atan2(y1 - y0, x1 - x0)))
     for box in layout.segments.boxes:
-        solids.append(Solid(*box.center, *box.size, box.yaw))
+        solids.append(Solid(*box.center, *box.size, box.yaw, kind='box'))
     return solids
 
 
@@ -377,12 +382,14 @@ def rasterize(solids: list[Solid], resolution: float, margin: float,
 
 
 def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
-              tag_assets: dict | None = None) -> str:
+              tag_assets: dict | None = None, floor: tuple | None = None) -> str:
     """The world SDF of DESIGN.md section 7.1 as a string.
 
     ``tag_assets`` maps tag ids to ``(mesh, texture)`` paths from
     :func:`mbot_sim_gazebo.tag_assets.build_tag_assets`. Tags without assets
-    fall back to a thin box with a relative texture path.
+    fall back to a thin box with a relative texture path. ``floor`` is the
+    ``(mesh, texture)`` of :func:`mbot_sim_gazebo.floor_assets.build_floor_assets`,
+    laid under the centre of the solids. Without it the ground is plain grey.
     """
     sdf = ET.Element('sdf', version='1.9')
     world = ET.SubElement(sdf, 'world', name=name)
@@ -404,40 +411,65 @@ def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
 
     _text(world, 'gravity', '0 0 -9.8')
     scene = ET.SubElement(world, 'scene')
-    _text(scene, 'ambient', '0.6 0.6 0.6 1')
-    _text(scene, 'background', '0.7 0.7 0.7 1')
-    _text(scene, 'shadows', 'false')
+    _text(scene, 'ambient', '0.55 0.55 0.55 1')
+    _text(scene, 'background', ROOM_COLOR)
+    _text(scene, 'shadows', 'true')
+    _text(scene, 'grid', 'false')
 
+    # Sun from behind the Gazebo window's default view (south, a little
+    # west), so the walls facing the viewer are lit and shadows fall away.
     sun = ET.SubElement(world, 'light', type='directional', name='sun')
-    _text(sun, 'cast_shadows', 'false')
+    _text(sun, 'cast_shadows', 'true')
     _text(sun, 'pose', '0 0 10 0 0 0')
-    _text(sun, 'diffuse', '0.8 0.8 0.8 1')
-    _text(sun, 'specular', '0.2 0.2 0.2 1')
-    _text(sun, 'direction', '-0.5 0.1 -0.9')
+    _text(sun, 'diffuse', '1 0.97 0.9 1')
+    _text(sun, 'specular', '0.3 0.3 0.3 1')
+    _text(sun, 'direction', '0.25 0.75 -0.9')
+    fill = ET.SubElement(world, 'light', type='directional', name='fill')
+    _text(fill, 'cast_shadows', 'false')
+    _text(fill, 'pose', '0 0 10 0 0 0')
+    _text(fill, 'diffuse', '0.45 0.46 0.5 1')
+    _text(fill, 'specular', '0 0 0 1')
+    _text(fill, 'direction', '-0.5 -0.6 -0.7')
 
-    world.append(_ground_plane())
+    world.append(_ground_plane(floor, _centre(solids)))
     world.append(_maze_model(solids))
     if camera:
         world.extend(_tag_model(tag, (tag_assets or {}).get(tag.id)) for tag in tags)
     return _to_string(sdf)
 
 
-def _ground_plane() -> ET.Element:
+def _centre(solids: list[Solid]) -> tuple[float, float]:
+    if not solids:
+        return 0.0, 0.0
+    corners = np.vstack([s.footprint() for s in solids])
+    return tuple(float(v) for v in (corners.min(axis=0) + corners.max(axis=0)) / 2.0)
+
+
+def _ground_plane(floor=None, centre=(0.0, 0.0)) -> ET.Element:
     model = ET.Element('model', name='ground_plane')
     _text(model, 'static', 'true')
     link = ET.SubElement(model, 'link', name='link')
-    for kind in ('collision', 'visual'):
-        element = ET.SubElement(link, kind, name=kind)
-        plane = ET.SubElement(ET.SubElement(element, 'geometry'), 'plane')
+    collision = ET.SubElement(link, 'collision', name='collision')
+    plane = ET.SubElement(ET.SubElement(collision, 'geometry'), 'plane')
+    _text(plane, 'normal', '0 0 1')
+    _text(plane, 'size', '100 100')
+    friction = ET.SubElement(ET.SubElement(collision, 'surface'), 'friction')
+    ode = ET.SubElement(friction, 'ode')
+    _text(ode, 'mu', '1.0')
+    _text(ode, 'mu2', '1.0')
+
+    visual = ET.SubElement(link, 'visual', name='visual')
+    if floor is None:
+        plane = ET.SubElement(ET.SubElement(visual, 'geometry'), 'plane')
         _text(plane, 'normal', '0 0 1')
         _text(plane, 'size', '100 100')
-        if kind == 'collision':
-            friction = ET.SubElement(ET.SubElement(element, 'surface'), 'friction')
-            ode = ET.SubElement(friction, 'ode')
-            _text(ode, 'mu', '1.0')
-            _text(ode, 'mu2', '1.0')
-        else:
-            _material(element, GROUND_COLOR)
+        _material(visual, GROUND_COLOR)
+        return model
+    mesh_path, texture_path = floor
+    _text(visual, 'pose', _fmt(*centre, 0, 0, 0, 0))
+    _text(ET.SubElement(ET.SubElement(visual, 'geometry'), 'mesh'), 'uri', f'file://{mesh_path}')
+    material = _material(visual, '1 1 1 1', roughness=0.4)
+    _text(material.find('pbr/metal'), 'albedo_map', str(texture_path))
     return model
 
 
@@ -452,7 +484,10 @@ def _maze_model(solids: list[Solid]) -> ET.Element:
             box = ET.SubElement(ET.SubElement(element, 'geometry'), 'box')
             _text(box, 'size', _fmt(solid.sx, solid.sy, solid.sz))
             if kind == 'visual':
-                _material(element, WALL_COLOR)
+                if solid.kind == 'box':
+                    _material(element, BOX_COLOR, roughness=0.5)
+                else:
+                    _material(element, WALL_COLOR, roughness=0.45)
     return model
 
 
@@ -489,11 +524,16 @@ def _tag_model(tag, asset=None) -> ET.Element:
     return model
 
 
-def _material(parent: ET.Element, color: str) -> ET.Element:
+def _material(parent: ET.Element, color: str, roughness: float | None = None) -> ET.Element:
+    """Add a plain material. With ``roughness``, also a PBR metal block (metalness 0)."""
     material = ET.SubElement(parent, 'material')
     _text(material, 'ambient', color)
     _text(material, 'diffuse', color)
     _text(material, 'specular', '0.05 0.05 0.05 1')
+    if roughness is not None:
+        metal = ET.SubElement(ET.SubElement(material, 'pbr'), 'metal')
+        _text(metal, 'metalness', '0')
+        _text(metal, 'roughness', _fmt(roughness))
     return material
 
 
@@ -548,8 +588,11 @@ def build(layout_path: str | Path, out_dir: str | Path, camera: bool = False) ->
         from mbot_sim_gazebo.tag_assets import build_tag_assets
         tag_assets = build_tag_assets(layout.tags, out_dir)
 
+    from mbot_sim_gazebo.floor_assets import build_floor_assets
+    floor = build_floor_assets(out_dir)
+
     world_path = out_dir / 'world.sdf'
-    world_path.write_text(world_sdf(layout.name, solids, layout.tags, camera, tag_assets))
+    world_path.write_text(world_sdf(layout.name, solids, layout.tags, camera, tag_assets, floor))
     pgm_path, gt_yaml_path = write_map(grid, out_dir)
     spawn = {'x': layout.spawn.x, 'y': layout.spawn.y, 'yaw': layout.spawn.yaw}
     spawn_path = out_dir / 'spawn.yaml'
