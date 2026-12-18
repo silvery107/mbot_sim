@@ -311,6 +311,9 @@ def _camera_block(hfov: float) -> ET.Element:
     _text(image, 'width', str(CAMERA_WIDTH))
     _text(image, 'height', str(CAMERA_HEIGHT))
     _text(image, 'format', 'R8G8B8')
+    # No multisampling (default 4): in software rendering it multiplies the
+    # cost of each frame, and the real camera's optics blur edges anyway.
+    _text(image, 'anti_aliasing', '0')
     clip = ET.SubElement(camera, 'clip')
     _text(clip, 'near', '0.01')
     _text(clip, 'far', '10')

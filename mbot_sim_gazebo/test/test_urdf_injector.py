@@ -229,6 +229,8 @@ def test_camera_sensor(mbot_urdf):
     assert float(camera.find('horizontal_fov').text) == pytest.approx(1.085)
     assert [camera.find(f'image/{k}').text for k in ('width', 'height', 'format')] == [
         '640', '480', 'R8G8B8']
+    # No multisampling: in software rendering it multiplies the cost of each frame.
+    assert camera.find('image/anti_aliasing').text == '0'
     assert [float(camera.find(f'clip/{k}').text) for k in ('near', 'far')] == [0.01, 10.0]
     assert camera.find('noise/type').text == 'gaussian'
     assert float(camera.find('noise/stddev').text) == pytest.approx(0.007)
