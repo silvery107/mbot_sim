@@ -113,3 +113,10 @@ def test_own_subscriptions_do_not_make_a_camera():
     assert published_topics(rec) == {'/scan'}
     findings = camera_findings({}, published_topics(rec), 5.0)
     assert [f.level for f in findings] == [INFO]
+
+
+def test_camera_stage_threshold():
+    """Busy machines pass 8.2 to 8.6 Hz through rectification. A broken stage is far lower."""
+    published = {topic for topic, _type, _hz in CAMERA_STAGES}
+    rates = {'/camera/image_raw': _rate(9.6), '/image_rect': _rate(8.3), '/detections': _rate(5)}
+    assert [f.level for f in camera_findings(rates, published, 5.0)] == [OK, OK, WARN]

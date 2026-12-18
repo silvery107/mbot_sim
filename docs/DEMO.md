@@ -146,11 +146,11 @@ camera image, outlined in green on its detected border, with its axes and
 the label `ID:1`. The 3D view shows the same marker on the wall.
 
 > The AprilTag nodes are the ones from mbot_vision's apriltag.launch.py
-> with the course's Custom48h12 config, minus the camera driver. Detection
-> starts at about 0.5 m with the course's `decimate: 4` setting, which
-> matches Event 2 Level 2: bring each tag within 50 cm of the camera. Event
-> 3 needs the forklift, which is not simulated, but driving to the crates and
-> reading their tags is.
+> with the course's Custom48h12 config, minus the camera driver. With the
+> course's `decimate: 4` setting the tag is detected from about 1.1 m
+> straight on. Event 2 Level 2 asks to bring each tag within 50 cm of the
+> camera. Event 3 needs the forklift, which is not simulated, but driving to
+> the crates and reading their tags is.
 
 When done, Ctrl-C in every tab. To remove the container, run
 `docker compose down` on the host in `mbot_sim/docker`.

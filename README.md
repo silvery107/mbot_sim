@@ -151,10 +151,10 @@ on every launch.
 
 - **Rendering on the CPU.** Without a GPU the camera, the Gazebo window and RViz
   render on the CPU. With all three open and the course's exploration stack
-  running, the sim holds real time on 8 cores, and every stage of the camera
-  pipeline (`/camera/image_raw`, `/image_rect`, `/detections`) runs at about
-  9.6 Hz instead of 10. On fewer cores, close the Gazebo window first: the sim
-  keeps running. Lidar worlds need no rendering at all.
+  running, the sim holds real time on 8 cores. The camera keeps about 9.5 Hz
+  of its 10 Hz, and rectification and AprilTag detection get 8.2 to 8.6 Hz
+  while the robot explores. On fewer cores, close the Gazebo window first:
+  the sim keeps running. Lidar worlds need no rendering at all.
 - **apriltag_ros memory.** `apriltag_node` with the course's Custom48h12 family
   uses about 4.6 GB of RAM (measured in this image). Give Docker at least 8 GB
   when you run the AprilTag pipeline.

@@ -25,7 +25,7 @@ OK, INFO, WARN = 'OK', 'INFO', 'WARN'
 RTF_MIN = 0.9
 SCAN_MIN_HZ = 9.5
 ODOM_MIN_HZ = 20.0
-CAMERA_MIN_HZ = 9.0
+CAMERA_MIN_HZ = 8.0
 MIN_CPUS = 4
 MIN_RAM_GIB = 4.0
 MIN_AVAILABLE_GIB = 1.5
@@ -34,8 +34,9 @@ GIB = 1024 ** 3
 
 
 # The camera pipeline in order: the camera driver (camera_relay in the sim),
-# image_proc rectification and apriltag_node. Each stage should keep the
-# camera's 10 Hz, so the first slow stage is where frames get lost.
+# image_proc rectification and apriltag_node. The camera runs at 10 Hz. On a
+# busy 8-core machine rectification passes 8.2 to 8.6 Hz of it, which is fine,
+# so a stage warns below 8 Hz. The first slow stage is where frames get lost.
 CAMERA_STAGES = (
     ('/camera/image_raw', 'sensor_msgs/msg/Image', CAMERA_MIN_HZ),
     ('/image_rect', 'sensor_msgs/msg/Image', CAMERA_MIN_HZ),

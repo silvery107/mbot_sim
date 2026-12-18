@@ -213,6 +213,10 @@ been run yet.
 - Without a GPU the Gazebo window costs about 2 cores on its own. On a
   machine with fewer than 8 cores, close it first: the sim keeps running
   and RViz or Foxglove still show everything.
+- Under the full load, image_proc rectification passes 8.2 to 8.6 Hz of the
+  camera's 9.5 to 10 Hz, so AprilTag detection runs at that rate too. The
+  doctor warns only below 8 Hz. Fast DDS's large-data transport
+  (`FASTDDS_BUILTIN_TRANSPORTS=LARGE_DATA`) did not help.
 - RViz draws the robot from mbot_description's 29 MB chassis mesh. Showing
   the lighter copy there saved about 0.25 core on average, but the spread
   between runs was as large as the gain, so it was left out.

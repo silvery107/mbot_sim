@@ -60,21 +60,27 @@ laptop with 8 cores and 16 GB.
   within 2 cm of a true wall.
 - **AprilTag.** Tag 1 is detected in every frame from 0.3 to 1.1 m in front
   of it, with a distance error under 0.7 cm, and not at 1.4 m. The nested
-  small tag is detected too. Under the full load above, every stage of the
-  camera pipeline (`/camera/image_raw`, `/image_rect`, `/detections`) runs
-  at 9.6 to 9.7 Hz (`mbot_sim_doctor`).
+  small tag is detected too. With only the camera running, the camera and
+  the detections run at 9.5 to 9.8 Hz. Under the full load above, while the
+  robot explores, the camera keeps 9.5 to 10 Hz and rectification and
+  detection run at 8.2 to 8.6 Hz (`mbot_sim_doctor`): image_proc drops
+  frames when the CPU is busy. Fast DDS's large-data transport did not
+  change that.
 - **Demo script.** Every step of `docs/DEMO.md` was run with both windows
   rendered and checked on screenshots and data: teleop, the course's
   exploration launch, AMCL and Nav2 on the saved map, and the AprilTag
   pipeline with the detected tag outlined on the camera image. Odometry
   at each scan stamp matches ground truth within 0.02 deg while turning
   at 1.5 rad/s, wheels do not slip when spinning (0.01 deg after
-  1362 deg), and the robot never touched a wall during exploration.
+  1362 deg), and the robot never touched a wall during exploration. For
+  version 0.2.0 the four scenes ran again on the release image in the
+  8-core container: the explorer finished on its own, both Nav2 goals
+  succeeded, and tag 1 was outlined on the camera image.
 - **Lab code.** `mapping_node`, `controller_node` and `square_publisher`
   from `mbot_ros_labs` connect and run against the sim.
-- **Unit and integration tests.** `colcon test` in the image runs
-  237 tests and none fail. The 3 tests that read the course bags skip
-  when `mbot_ros_labs` is not in the workspace.
+- **Unit and integration tests.** `docker/ci.sh` builds the image and
+  runs `colcon test`: 287 tests and none fail. The 3 tests that read the
+  course bags skip when `mbot_ros_labs` is not in the workspace.
 
 ## Not verified yet
 
