@@ -39,6 +39,7 @@ Codebase/
 Clone them next to each other. `mbot_ros2_ws` and `mbot_ros_labs` come from the
 course GitLab unchanged (students clone their own fork of `mbot_ros_labs`). The
 sim does not need `mbot_firmware_ros` or the git submodules of `mbot_ros2_ws`.
+The course URLs below point to the `rob550-f25` group: use this semester's.
 
 ```bash
 mkdir Codebase && cd Codebase
@@ -217,6 +218,11 @@ on every launch.
   `docker buildx build --platform linux/amd64,linux/arm64 -f mbot_sim/docker/Dockerfile -t <registry>/mbot_sim:jazzy --push .`
 
 ## Developing the sim
+
+mbot_sim is maintained by the ROB 550 course staff. Start with
+[docs/HANDOVER.md](docs/HANDOVER.md): build, test, benchmark, release and the
+checklist for each semester. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The code is under the MIT license ([LICENSE](LICENSE)).
 
 Students get the sim built into the image. To change mbot_sim itself, use the
 `sim-dev` service, which also mounts this repository at `/ws/src/mbot_sim`, and

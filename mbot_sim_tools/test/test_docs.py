@@ -92,8 +92,9 @@ def test_docs_name_only_existing_services_and_profiles():
 def test_removed_services_are_gone():
     """sim-gpu (headless GPU) and gui (windows for sim) are replaced by sim-gpu-x11 and sim-x11."""
     assert not {'sim-gpu', 'gui'} & set(compose())
+    current = [p for p in text_files() if p.name != 'CHANGELOG.md']   # history may name them
     mentions = [f'{p.relative_to(REPO)}:{n}'
-                for p in text_files() for n, line in enumerate(p.read_text().splitlines(), 1)
+                for p in current for n, line in enumerate(p.read_text().splitlines(), 1)
                 if re.search(r'sim-gpu(?!-x11)|--profile gui\b|profile gui\b', line)]
     assert not mentions, '\n'.join(mentions)
 

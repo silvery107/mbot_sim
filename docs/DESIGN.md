@@ -45,6 +45,7 @@ mbot_sim/
       urdf_injector.py           mbot_description URDF -> Gazebo-ready URDF
       layout.py                  layout YAML schema + validation
       floor_assets.py            terrazzo floor texture and mesh of the worlds
+      mesh_simplify.py           lighter copy of the chassis mesh for the Gazebo window
       tag_markers.py             node: AprilTag detections -> RViz markers on /sim/tag_markers
     scripts/
       make_world                 CLI wrapper around world_builder (installed to lib/)
@@ -56,7 +57,8 @@ mbot_sim/
     config/emulators.yaml        default emulator parameters
     launch/sim_bringup.launch.py the one command students run instead of mbot_bringup
     launch/sim_apriltag.launch.py  mbot_vision apriltag pipeline without camera_ros, plus tag_markers
-    rviz/sim.rviz, rviz/sim_camera.rviz (adds the camera image, used with camera:=true)
+    rviz/sim.rviz, rviz/sim_camera.rviz (adds the camera image, used with camera:=true),
+      all at 15 FPS (half the CPU of RViz's default 30)
     test/                        pytest tests (no Gazebo needed)
   mbot_sim_emulators/            ament_cmake, C++17, rclcpp
     src/base_emulator.cpp        executable: base_emulator (node name mbot_control_node)
@@ -65,7 +67,8 @@ mbot_sim/
     test/                        gtest unit tests for the helpers
   mbot_sim_tools/                ament_python
     mbot_sim_tools/contract.py   live interface check against the reference contract
-    mbot_sim_tools/doctor.py     environment self-check (RTF, rates, GL, memory)
+    mbot_sim_tools/doctor.py     environment self-check (RTF, rates, camera stages, GL, memory)
+    mbot_sim_tools/bench.py      real-time capacity and CPU use per process group
     mbot_sim_tools/gt_eval.py    ground-truth evaluation helpers
     contract/maze1_contract.yaml reference contract extracted from the maze1 bag
 ```
@@ -231,11 +234,17 @@ merging occupied cells into as few axis-aligned rectangles as practical
 
 ### 7.1 World SDF
 
-- Physics: `max_step_size 0.001`, `real_time_factor 1.0`, dartsim.
+- Physics: `max_step_size 0.005`, `real_time_factor 1.0`, dartsim. Each step
+  has a fixed cost in Gazebo, so the step sets the headroom: 4.9 times real
+  time at 1 ms, 21.7 at 5 ms on 8 laptop-class cores. The IMU (100 Hz),
+  joint states and ground truth (200 Hz) and the camera (10 Hz) all update
+  on whole steps.
 - World systems: Physics, UserCommands, SceneBroadcaster, Imu. Add Sensors
   (`render_engine ogre2`) only when `camera: true`.
-- Looks of the lab maze: a warm sun with shadows from behind the default
-  Gazebo view, a soft fill light from the opposite side, no grid.
+- Looks of the lab maze: a warm sun from behind the default Gazebo view, a
+  soft fill light from the opposite side, no grid. The sun casts shadows
+  only with `shadows: true`: in software rendering they cost more than
+  anything else in the camera image and the Gazebo window.
 - Ground plane with friction 1.0. Its visual is a 20 m terrazzo floor
   centred on the maze (`meshes/floor.obj`, texture repeated every metre).
   The texture `materials/textures/terrazzo.png` is drawn by `floor_assets`
@@ -268,13 +277,19 @@ existing link or joint:
 - a caster: link `caster_link`, fixed joint to `base_link` at (-0.11, 0, -0.030),
   sphere r = 0.012, frictionless (mu = mu2 = 0),
 - wheel joint `<limit effort="10" velocity="40"/>` and small damping,
-- simple visuals option (`visual: simple` replaces the 29 MB chassis mesh by a box),
+- visuals: `simple` replaces the 29 MB chassis mesh (about 530k triangles) by a
+  box. `mesh` points the chassis visual at a copy that `mesh_simplify` builds
+  once per world (vertex clustering at 2 mm per material, about 28k
+  triangles, same colors and frame), which costs the Gazebo window no more
+  than the box,
 - Gazebo plugins: DiffDrive (nominal R, 2B, topic `/model/mbot/cmd_vel`,
   odom/tf on unused topics), JointStatePublisher (wheel joints, 200 Hz), OdometryPublisher
   (`/model/mbot/odometry`, 200 Hz, dimensions 2), an IMU sensor on `base_link`
   (topic `/model/mbot/imu`, 100 Hz), and when `camera: true` a camera sensor on
   a new body-convention link `camera_gz` (same origin as `camera`, rpy 0) with
-  `gz_frame_id camera`, 640 x 480, rgb8, 10 Hz, topic `/camera/image_raw`.
+  `gz_frame_id camera`, 640 x 480, rgb8, 10 Hz, topic `/camera/image_raw`,
+  no multisampling (`anti_aliasing 0`: it cost 0.17 core in software rendering
+  and did not change detection).
 - Per-seed geometry perturbation: true wheel radii and track differ from
   nominal by up to `geometry_error` (default 1 %), so odometry drifts like a
   real robot while DiffDrive still uses nominal values.
@@ -357,7 +372,7 @@ latest camera_info on `/camera/camera_info` with the image's header.
 `ros2 launch mbot_sim_gazebo sim_bringup.launch.py world:=maze1`
 arguments: `world` (layout name or path), `seed` (0), `camera` (false),
 `gui` (false), `distortion` (true), `visual` (auto: mesh with gui, else simple), `geometry_error` (0.01),
-`rviz` (false).
+`rviz` (false), `shadows` (false).
 Starts: world build (OpaqueFunction, output under `/tmp/mbot_sim/<world>/`, where
 `<world>` is the layout `name`), `gz sim -s -r [--headless-rendering] world.sdf`
 (+ `gz sim -g` if gui), `ros_gz_sim create` (without `-world`, so it waits for the server) with the injected URDF
