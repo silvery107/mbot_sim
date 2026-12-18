@@ -1,6 +1,7 @@
 from mbot_sim_tools.doctor import (
     camera_findings, CAMERA_STAGES, check_ros_env, INFO, OK, parse_glxinfo, parse_rtf,
-    rate_topics, renderer_finding, WARN)
+    published_topics, rate_topics, renderer_finding, WARN)
+from mbot_sim_tools.recording import PublisherInfo, Recording
 from mbot_sim_tools.stats import rate_stats
 import numpy as np
 import pytest
@@ -99,3 +100,16 @@ def test_software_rendering_is_a_note_not_a_warning():
     assert finding.level == INFO and 'CPU' in finding.message
     assert renderer_finding('NVIDIA GeForce RTX 4090/PCIe/SSE2').level == OK
     assert renderer_finding(None).level == INFO
+
+
+def test_own_subscriptions_do_not_make_a_camera():
+    """The doctor's own subscriptions put the camera topics in the graph: only publishers count."""
+    rec = Recording()
+    rec.graph_topics = {'/scan', '/odom', '/camera/image_raw', '/image_rect', '/detections'}
+    rec.publishers = {
+        '/scan': [PublisherInfo('/sllidar_node', 'sensor_msgs/msg/LaserScan', 'reliable',
+                                'volatile')],
+        '/camera/image_raw': [], '/image_rect': [], '/detections': []}
+    assert published_topics(rec) == {'/scan'}
+    findings = camera_findings({}, published_topics(rec), 5.0)
+    assert [f.level for f in findings] == [INFO]

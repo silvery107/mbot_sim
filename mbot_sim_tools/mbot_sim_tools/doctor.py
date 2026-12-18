@@ -248,22 +248,32 @@ def check_rates(duration):
         else:
             out.append(Finding(OK, f'{topic} at {rate.mean_hz:.2f} Hz'))
     out += camera_findings({t: rate_stats(rec.recv[t]) for t, _m, _h in CAMERA_STAGES},
-                           rec.graph_topics, duration)
+                           published_topics(rec), duration)
     if '/clock' in rec.graph_topics:
         out.append(Finding(WARN, 'a /clock topic exists, but mbot_sim runs on the wall clock',
                            'do not bridge /clock and do not set use_sim_time'))
     return out
 
 
-def camera_findings(rates, graph_topics, duration):
-    """Check each camera stage from {topic: RateStats or None} and the topics in the graph."""
-    if CAMERA_STAGES[0][0] not in graph_topics:
+def published_topics(rec):
+    """
+    Return the measured topics that have a publisher.
+
+    The graph lists every topic someone subscribes to, so the doctor's own
+    subscriptions would make the camera topics look published without a camera.
+    """
+    return {topic for topic, publishers in rec.publishers.items() if publishers}
+
+
+def camera_findings(rates, published, duration):
+    """Check each camera stage from {topic: RateStats or None} and the published topics."""
+    if CAMERA_STAGES[0][0] not in published:
         return [Finding(INFO, 'no camera topics, so the camera pipeline is not checked '
                         '(start sim_bringup with camera:=true to check it)')]
     out = []
     for topic, _msg_type, min_hz in CAMERA_STAGES:
         rate = rates.get(topic)
-        if topic not in graph_topics:
+        if topic not in published:
             out.append(Finding(INFO, f'{topic} is not published '
                                '(start sim_apriltag.launch.py to check it)'))
         elif rate is None:
