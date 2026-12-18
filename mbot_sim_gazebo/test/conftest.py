@@ -1,4 +1,5 @@
-"""Shared fixtures. The tests need numpy and PyYAML, not Gazebo.
+"""
+Shared fixtures. The tests need numpy and PyYAML, not Gazebo.
 
 The robot tests run xacro on mbot_description's mbot_classic.urdf.xacro. It is
 found through MBOT_DESCRIPTION_XACRO, the ament index or a sibling
@@ -8,10 +9,10 @@ command or a sourced /opt/ros/<distro>. Tests that need it skip otherwise.
 
 import glob
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -53,7 +54,7 @@ def run_xacro(path):
 
 
 def find_check_urdf():
-    """A check_urdf command line prefix that actually runs, or None."""
+    """Return a check_urdf command line prefix that actually runs, or None."""
     candidates = [shutil.which('check_urdf'), *sorted(glob.glob('/opt/ros/*/bin/check_urdf')),
                   str(Path.home() / '.local' / 'bin' / 'check_urdf')]
     for candidate in dict.fromkeys(c for c in candidates if c and os.access(c, os.X_OK)):
@@ -65,7 +66,7 @@ def find_check_urdf():
 
 @pytest.fixture(scope='session')
 def mbot_urdf():
-    """The xacro output of mbot_classic.urdf.xacro."""
+    """Return the xacro output of mbot_classic.urdf.xacro."""
     path = find_mbot_xacro()
     if path is None or not path.is_file():
         pytest.skip('mbot_classic.urdf.xacro not found (set MBOT_DESCRIPTION_XACRO)')

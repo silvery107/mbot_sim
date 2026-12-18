@@ -3,12 +3,11 @@
 import math
 from pathlib import Path
 
-import pytest
-import yaml
-
 from mbot_sim_gazebo.layout import (
     DEFAULT_GROUND_TRUTH_RESOLUTION, DEFAULT_WALL_HEIGHT, DEFAULT_WALL_THICKNESS, LayoutError,
     load_layout, resolve_layout)
+import pytest
+import yaml
 
 LAYOUT_DIR = Path(__file__).resolve().parents[1] / 'layouts'
 SHIPPED = {'maze1': 'occupancy', 'maze2': 'occupancy', 'grid_maze_example': 'segments'}
@@ -22,7 +21,7 @@ def write_layout(tmp_path, data, name='layout.yaml'):
 
 @pytest.fixture
 def map_dir(tmp_path):
-    """A tiny valid map next to the layout files."""
+    """Write a tiny valid map next to the layout files."""
     (tmp_path / 'tiny.pgm').write_bytes(b'P5\n2 2\n255\n' + bytes([254, 254, 0, 254]))
     (tmp_path / 'tiny.yaml').write_text(
         'image: tiny.pgm\nresolution: 0.1\norigin: [0, 0, 0]\nnegate: 0\n'

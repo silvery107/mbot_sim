@@ -1,4 +1,5 @@
-"""Turn the mbot_description URDF into a Gazebo-ready URDF (DESIGN.md section 7.2).
+"""
+Turn the mbot_description URDF into a Gazebo-ready URDF (DESIGN.md section 7.2).
 
 ``inject`` keeps every existing link and joint name and adds inertials,
 corrected collisions, a frictionless caster, wheel joint limits, the Gazebo
@@ -9,13 +10,13 @@ radii and track. robot_state_publisher keeps using the original description.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Mapping
+from dataclasses import dataclass, fields, replace
 import math
+from pathlib import Path
 import random
 import sys
 import xml.etree.ElementTree as ET
-from collections.abc import Mapping
-from dataclasses import dataclass, fields, replace
-from pathlib import Path
 
 # Nominal geometry (firmware mbot_classic_config.h).
 WHEEL_RADIUS = 0.04183
@@ -85,7 +86,7 @@ class TrueGeometry:
 
 
 def true_geometry(seed: int, geometry_error: float) -> TrueGeometry:
-    """True wheel radii and half track, each within ``geometry_error`` of nominal."""
+    """Return true wheel radii and half track, each within ``geometry_error`` of nominal."""
     rng = random.Random(seed)
 
     def perturb(nominal: float) -> float:
@@ -95,7 +96,8 @@ def true_geometry(seed: int, geometry_error: float) -> TrueGeometry:
 
 
 def inject(urdf_xml: str, options: InjectOptions | Mapping | None = None, **overrides) -> str:
-    """Return the Gazebo-ready URDF for the mbot_description URDF ``urdf_xml``.
+    """
+    Return the Gazebo-ready URDF for the mbot_description URDF ``urdf_xml``.
 
     Options come as an ``InjectOptions``, a mapping, keyword arguments
     (``inject(xml, seed=1, camera=True)``) or a mix, keywords winning.
@@ -169,7 +171,8 @@ def _setup_chassis(link: ET.Element, lidar_joint: ET.Element | None, visual: str
 
 
 def _setup_wheel(link: ET.Element, joint: ET.Element, radius: float, base_radius: float) -> None:
-    """Collision sphere centred on the joint, inertial, true track and limits.
+    """
+    Collision sphere centred on the joint, inertial, true track and limits.
 
     A sphere touches the ground in one point straight below the joint, so the
     effective track is exactly the joint spacing. A cylinder lying on the

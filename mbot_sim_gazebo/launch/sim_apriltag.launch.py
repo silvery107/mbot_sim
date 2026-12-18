@@ -1,4 +1,5 @@
-"""AprilTag pipeline for the sim: the robot's mbot_vision apriltag.launch.py without camera_ros.
+"""
+AprilTag pipeline for the sim: the robot's mbot_vision apriltag.launch.py without camera_ros.
 
 On the robot, mbot_vision/launch/apriltag.launch.py starts camera_ros and then
 image_proc rectify_node and apriltag_ros apriltag_node. In the sim the camera

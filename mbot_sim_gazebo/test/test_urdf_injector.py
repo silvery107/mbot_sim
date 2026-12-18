@@ -1,15 +1,14 @@
 """URDF injector on the real mbot_description xacro output."""
 
+from pathlib import Path
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from pathlib import Path
-
-import numpy as np
-import pytest
 
 from mbot_sim_gazebo.urdf_injector import (
-    BASE_RADIUS, WHEEL_RADIUS, InjectOptions, inject, true_geometry)
+    BASE_RADIUS, inject, InjectOptions, true_geometry, WHEEL_RADIUS)
+import numpy as np
+import pytest
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 VARIANTS = [

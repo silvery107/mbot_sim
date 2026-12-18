@@ -1,20 +1,19 @@
 """World builder: SDF content, ground-truth grid, spawn file and grid helpers."""
 
 import math
+from pathlib import Path
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from pathlib import Path
-
-import numpy as np
-import pytest
-import yaml
 
 from mbot_sim_gazebo.layout import LayoutError, load_layout
 from mbot_sim_gazebo.urdf_injector import CAMERA_RATE, IMU_RATE, JOINT_STATE_RATE, ODOMETRY_RATE
 from mbot_sim_gazebo.world_builder import (
-    BOX_COLOR, FREE, MIN_SPAWN_CLEARANCE, OCCUPIED, UNKNOWN, WALL_COLOR, build, classify,
-    fill_enclosed_unknown, load_map, merge_rectangles, read_pgm, world_sdf, write_pgm)
+    BOX_COLOR, build, classify, fill_enclosed_unknown, FREE, load_map, merge_rectangles,
+    MIN_SPAWN_CLEARANCE, OCCUPIED, read_pgm, UNKNOWN, WALL_COLOR, world_sdf, write_pgm)
+import numpy as np
+import pytest
+import yaml
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT_DIR = PACKAGE_ROOT / 'layouts'

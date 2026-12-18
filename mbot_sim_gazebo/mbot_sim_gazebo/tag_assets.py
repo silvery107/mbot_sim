@@ -1,4 +1,5 @@
-"""AprilTag Custom48h12 textures and meshes for camera worlds.
+"""
+AprilTag Custom48h12 textures and meshes for camera worlds.
 
 The tag images come from libapriltag itself (the library apriltag_ros links
 against), so the bit layout is exactly what apriltag_node decodes. The course
@@ -89,7 +90,7 @@ class Custom48h12:
 
 
 def inner_id(tag_id: int):
-    """The nested tag inside a course tag, as in mbot_vision tags_custom48h12.yaml."""
+    """Return the nested tag inside a course tag, as in mbot_vision tags_custom48h12.yaml."""
     return 10 * tag_id if 1 <= tag_id <= 9 else None
 
 
@@ -135,7 +136,7 @@ def write_png(path: Path, image: np.ndarray, level: int = 9):
 
 
 def write_quad_obj(path: Path, edge: float):
-    """A square in the model's y-z plane facing +x, image top at +z, image right at +y."""
+    """Return a square in the model's y-z plane facing +x, image top at +z, right at +y."""
     h = edge / 2.0
     path.write_text(
         '# AprilTag plate, printed side faces +x\n'
@@ -146,7 +147,8 @@ def write_quad_obj(path: Path, edge: float):
 
 
 def build_tag_assets(tags, out_dir: Path) -> dict:
-    """Write the texture and mesh of every tag into ``out_dir``.
+    """
+    Write the texture and mesh of every tag into ``out_dir``.
 
     Returns ``{tag_id: (mesh_path, texture_path)}`` with absolute paths.
     """

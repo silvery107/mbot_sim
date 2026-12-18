@@ -1,12 +1,11 @@
 """Tests of the AprilTag texture and mesh generator (needs libapriltag)."""
 
-import numpy as np
-import pytest
-
 from mbot_sim_gazebo import tag_assets
 from mbot_sim_gazebo.tag_assets import (
-    BORDER_CELLS, Custom48h12, MARGIN_CELLS, PIXELS_PER_CELL, TAG_CELLS, TagAssetError,
-    inner_id, plate_edge, tag_image, write_png, write_quad_obj)
+    BORDER_CELLS, Custom48h12, inner_id, MARGIN_CELLS, PIXELS_PER_CELL, plate_edge, TAG_CELLS,
+    tag_image, TagAssetError, write_png, write_quad_obj)
+import numpy as np
+import pytest
 
 
 def _family():

@@ -221,6 +221,6 @@ def test_union_bounds_and_fixed_frame():
 
 @pytest.mark.parametrize('name', sorted(p.name for p in RVIZ_DIR.glob('*.rviz')))
 def test_rviz_frame_rate(name):
-    """RViz redraws at 15 FPS: enough to watch the robot, half the CPU of the default 30."""
+    """The layouts redraw RViz at 15 FPS: enough to watch, half the CPU of the default 30."""
     manager = yaml.safe_load((RVIZ_DIR / name).read_text())['Visualization Manager']
     assert manager['Global Options']['Frame Rate'] == 15

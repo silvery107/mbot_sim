@@ -11,22 +11,16 @@ replace the robot drivers (DESIGN.md sections 3 and 9).
 
 import os
 
-import xacro
-import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
-    AppendEnvironmentVariable,
-    DeclareLaunchArgument,
-    ExecuteProcess,
-    LogInfo,
-    OpaqueFunction,
-    SetEnvironmentVariable,
-    Shutdown,
-)
+    AppendEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction,
+    SetEnvironmentVariable, Shutdown)
 from launch.conditions import evaluate_condition_expression
 from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
+import xacro
+import yaml
 
 OUTPUT_ROOT = '/tmp/mbot_sim'
 ROBOT_NAME = 'mbot'

@@ -1,4 +1,5 @@
-"""Layout YAML schema, validation and lookup (DESIGN.md section 6).
+"""
+Layout YAML schema, validation and lookup (DESIGN.md section 6).
 
 A layout describes one world in metres in the world frame. Two kinds exist:
 ``occupancy`` builds walls from a map_server map and ``segments`` builds them
@@ -8,10 +9,10 @@ from wall segments and boxes. ``load_layout`` returns a validated, immutable
 
 from __future__ import annotations
 
-import math
-import re
 from dataclasses import dataclass, replace
+import math
 from pathlib import Path
+import re
 
 import yaml
 
@@ -52,7 +53,7 @@ class Pose2D:
 class Tag:
     """An AprilTag plane. ``size`` is the detection edge, as in apriltag_ros."""
 
-    id: int
+    id: int   # noqa: A003 (the layout YAML key and apriltag_ros call it id)
     position: tuple[float, float, float]
     yaw: float           # direction the printed face points to
     size: float
@@ -118,7 +119,7 @@ def parse_layout(data: object, path: Path) -> Layout:
     where = path.name
     data = _mapping(data, where)
     if 'kind' not in data:
-        raise LayoutError(f"{where}: missing required key(s): kind")
+        raise LayoutError(f'{where}: missing required key(s): kind')
     kind = data['kind']
     if kind not in KINDS:
         raise LayoutError(f"{where}: kind: expected one of {', '.join(KINDS)}, got {kind!r}")
@@ -164,7 +165,7 @@ def resolve_layout(world: str | Path, search_dirs: list[Path] | None = None) -> 
 
 
 def default_layout_dirs() -> list[Path]:
-    """The installed share/mbot_sim_gazebo/layouts, then the source tree layouts."""
+    """Return the installed share/mbot_sim_gazebo/layouts, then the source tree layouts."""
     dirs = []
     try:
         from ament_index_python.packages import (

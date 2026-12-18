@@ -1,4 +1,5 @@
-"""Build a Gazebo world, a ground-truth grid and a spawn file from a layout.
+"""
+Build a Gazebo world, a ground-truth grid and a spawn file from a layout.
 
 Outputs (DESIGN.md sections 6 and 7.1), written into one directory:
 
@@ -15,18 +16,17 @@ ground truth, so lidar and physics see identical geometry.
 from __future__ import annotations
 
 import argparse
-import logging
-import math
-import sys
-import xml.etree.ElementTree as ET
 from collections import deque
 from dataclasses import dataclass
+import logging
+import math
 from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
 
+from mbot_sim_gazebo.layout import Layout, LayoutError, load_layout, Pose2D, resolve_layout
 import numpy as np
 import yaml
-
-from mbot_sim_gazebo.layout import Layout, LayoutError, Pose2D, load_layout, resolve_layout
 
 LOG = logging.getLogger(__name__)
 
@@ -118,7 +118,7 @@ class Solid:
         return self.z - self.sz / 2.0 <= z <= self.z + self.sz / 2.0
 
     def footprint(self) -> np.ndarray:
-        """The four ground-plane corners, shape (4, 2)."""
+        """Return the four ground-plane corners, shape (4, 2)."""
         c, s = math.cos(self.yaw), math.sin(self.yaw)
         hx, hy = self.sx / 2.0, self.sy / 2.0
         local = np.array([[hx, hy], [-hx, hy], [-hx, -hy], [hx, -hy]])
@@ -164,7 +164,8 @@ def read_pgm(path: Path) -> np.ndarray:
 
 
 def read_image(path: Path) -> np.ndarray:
-    """Read a map image as uint8 0..255 grey levels in image order.
+    """
+    Read a map image as uint8 0..255 grey levels in image order.
 
     PGM is read with numpy. Other formats need OpenCV. Colour channels are
     averaged and alpha is ignored.
@@ -204,7 +205,7 @@ def classify(image: np.ndarray, mode: str, negate: bool,
         occ = shade if negate else 1.0 - shade
         unknown = np.isclose(occ, MAP_SAVER_UNKNOWN_OCC, atol=1e-6)
     else:
-        raise ValueError(f"unsupported map mode {mode!r} (use trinary, scale or raw)")
+        raise ValueError(f'unsupported map mode {mode!r} (use trinary, scale or raw)')
     data = np.full(image.shape, UNKNOWN, dtype=np.int8)
     data[occ < free_thresh] = FREE
     data[occ > occupied_thresh] = OCCUPIED
@@ -261,7 +262,8 @@ def write_map(grid: OccupancyGrid, out_dir: Path, stem: str = 'ground_truth') ->
 
 
 def fill_enclosed_unknown(data: np.ndarray, max_cells: int) -> tuple[np.ndarray, int]:
-    """Mark small enclosed unknown blobs (unmapped post interiors) occupied.
+    """
+    Mark small enclosed unknown blobs (unmapped post interiors) occupied.
 
     A blob is a 4-connected set of unknown cells. It is filled when it does not
     touch the grid border, has at most ``max_cells`` cells and at least
@@ -302,7 +304,8 @@ def fill_enclosed_unknown(data: np.ndarray, max_cells: int) -> tuple[np.ndarray,
 
 
 def merge_rectangles(mask: np.ndarray) -> list[tuple[int, int, int, int]]:
-    """Cover the true cells of ``mask`` with disjoint rectangles.
+    """
+    Cover the true cells of ``mask`` with disjoint rectangles.
 
     Greedy row-run merge: every row is split into horizontal runs, and a run
     extends the rectangle above it when both span exactly the same columns.
@@ -336,8 +339,12 @@ def grid_solids(grid: OccupancyGrid, height: float) -> list[Solid]:
 
 
 def segment_solids(layout: Layout) -> list[Solid]:
-    """Walls and boxes of a segments layout. Walls get square caps of half
-    their thickness at both ends, so walls meeting at a corner close it."""
+    """
+    Return the walls and boxes of a segments layout.
+
+    Walls get square caps of half their thickness at both ends, so walls
+    meeting at a corner close it.
+    """
     solids = []
     for wall in layout.segments.walls:
         (x0, y0), (x1, y1) = wall.start, wall.end
@@ -353,7 +360,8 @@ def segment_solids(layout: Layout) -> list[Solid]:
 
 def rasterize(solids: list[Solid], resolution: float, margin: float,
               extra_points: list[tuple[float, float]] = ()) -> OccupancyGrid:
-    """Occupancy grid of the solids that cross lidar height.
+    """
+    Occupancy grid of the solids that cross lidar height.
 
     A cell is occupied when its centre lies inside a solid footprint. Thin
     solids are widened to 1.5 cells so they never fall between cell centres.
@@ -392,7 +400,8 @@ def rasterize(solids: list[Solid], resolution: float, margin: float,
 def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
               tag_assets: dict | None = None, floor: tuple | None = None,
               shadows: bool = False) -> str:
-    """The world SDF of DESIGN.md section 7.1 as a string.
+    """
+    Return the world SDF of DESIGN.md section 7.1 as a string.
 
     ``tag_assets`` maps tag ids to ``(mesh, texture)`` paths from
     :func:`mbot_sim_gazebo.tag_assets.build_tag_assets`. Tags without assets
@@ -502,7 +511,8 @@ def _maze_model(solids: list[Solid]) -> ET.Element:
 
 
 def _tag_model(tag, asset=None) -> ET.Element:
-    """A textured tag plate whose printed side faces +x of the model.
+    """
+    Return a textured tag plate whose printed side faces +x of the model.
 
     With ``asset`` (mesh, texture) the plate is a quad mesh with explicit
     texture coordinates, which keeps the image orientation exact.
@@ -571,7 +581,8 @@ def _fmt(*values: float) -> str:
 
 def build(layout_path: str | Path, out_dir: str | Path, camera: bool = False,
           shadows: bool = False) -> dict:
-    """Build every output of ``layout_path`` into ``out_dir``.
+    """
+    Build every output of ``layout_path`` into ``out_dir``.
 
     Returns a dict with the output paths (``world_sdf``, ``ground_truth_pgm``,
     ``ground_truth_yaml``, ``spawn_yaml``, all str), the spawn pose
