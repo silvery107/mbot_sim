@@ -23,6 +23,7 @@ setup(
     extras_require={'test': ['pytest']},
     entry_points={
         'console_scripts': [
+            'mbot_sim_bench = mbot_sim_tools.bench:main',
             'mbot_sim_contract = mbot_sim_tools.contract:main',
             'mbot_sim_doctor = mbot_sim_tools.doctor:main',
             'mbot_sim_gt_eval = mbot_sim_tools.gt_eval:main',
