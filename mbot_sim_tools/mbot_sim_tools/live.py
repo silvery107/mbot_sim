@@ -43,7 +43,8 @@ def collect_live(topics, duration, node_name, warmup=WARMUP_S):
     Subscribe to topics for warmup + duration seconds of wall time.
 
     topics maps a topic name to a dict with 'type' ('pkg/msg/Name'),
-    'reliability' and 'durability' (contract names). Messages of volatile
+    'reliability' and 'durability' (contract names), and 'raw' (optional:
+    keep the serialized bytes, for topics that only need arrival times). Messages of volatile
     topics count only after warmup. Latched (transient local) topics count
     from the start. Returns a Recording whose publisher info comes from the
     ROS graph at the end of the window.
@@ -65,7 +66,8 @@ def collect_live(topics, duration, node_name, warmup=WARMUP_S):
 
             node.create_subscription(
                 get_message(msg_type), topic, callback,
-                subscription_qos(spec['reliability'], spec['durability'], msg_type))
+                subscription_qos(spec['reliability'], spec['durability'], msg_type),
+                raw=spec.get('raw', False))
         start = time.monotonic()
         try:
             while time.monotonic() < start + warmup:

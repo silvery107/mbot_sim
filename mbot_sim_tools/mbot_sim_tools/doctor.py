@@ -4,8 +4,9 @@ Environment self-check for mbot_sim.
     ros2 run mbot_sim_tools mbot_sim_doctor
 
 Checks ROS discovery settings, CPUs and memory, the OpenGL renderer, the
-Gazebo real-time factor and the /scan and /odom rates, and prints a fix for
-every warning. Exits with 1 when there is a warning.
+Gazebo real-time factor, the /scan and /odom rates and, when the camera runs,
+the rate at each stage of the camera pipeline. Prints a fix for every
+warning. Exits with 1 when there is a warning.
 """
 
 import argparse
@@ -24,11 +25,22 @@ OK, INFO, WARN = 'OK', 'INFO', 'WARN'
 RTF_MIN = 0.9
 SCAN_MIN_HZ = 9.5
 ODOM_MIN_HZ = 20.0
+CAMERA_MIN_HZ = 9.0
 MIN_CPUS = 4
 MIN_RAM_GIB = 4.0
 MIN_AVAILABLE_GIB = 1.5
 SOFTWARE_RENDERERS = ('llvmpipe', 'softpipe', 'swrast', 'software rasterizer')
 GIB = 1024 ** 3
+
+
+# The camera pipeline in order: the camera driver (camera_relay in the sim),
+# image_proc rectification and apriltag_node. Each stage should keep the
+# camera's 10 Hz, so the first slow stage is where frames get lost.
+CAMERA_STAGES = (
+    ('/camera/image_raw', 'sensor_msgs/msg/Image', CAMERA_MIN_HZ),
+    ('/image_rect', 'sensor_msgs/msg/Image', CAMERA_MIN_HZ),
+    ('/detections', 'apriltag_msgs/msg/AprilTagDetectionArray', CAMERA_MIN_HZ),
+)
 
 
 @dataclass(frozen=True)
@@ -190,19 +202,31 @@ def check_rtf(timeout=10.0):
     return [Finding(OK, f'Gazebo real-time factor {rtf:.2f}')]
 
 
-def check_rates(duration):
-    try:
-        from mbot_sim_tools.live import collect_live
-    except ImportError as e:
-        return [Finding(WARN, f'cannot import rclpy ({e}), skipping the rate check',
-                        'source /opt/ros/jazzy/setup.bash')]
+def rate_topics():
+    """Return the topics whose rates the doctor measures, in collect_live's format."""
     topics = {
         '/scan': {'type': 'sensor_msgs/msg/LaserScan', 'reliability': 'best_effort',
                   'durability': 'volatile'},
         '/odom': {'type': 'nav_msgs/msg/Odometry', 'reliability': 'best_effort',
                   'durability': 'volatile'},
     }
-    rec = collect_live(topics, duration, 'mbot_sim_doctor')
+    # Only the arrival times count, so the images come raw (deserializing every
+    # 0.9 MB image in Python costs frames). They come reliable like their
+    # publishers: best effort over UDP drops a whole image when one fragment
+    # is lost, and the doctor measured a third of the real rate.
+    for topic, msg_type, _min_hz in CAMERA_STAGES:
+        topics[topic] = {'type': msg_type, 'reliability': 'reliable',
+                         'durability': 'volatile', 'raw': True}
+    return topics
+
+
+def check_rates(duration):
+    try:
+        from mbot_sim_tools.live import collect_live
+    except ImportError as e:
+        return [Finding(WARN, f'cannot import rclpy ({e}), skipping the rate check',
+                        'source /opt/ros/jazzy/setup.bash')]
+    rec = collect_live(rate_topics(), duration, 'mbot_sim_doctor')
     out = []
     for topic, min_hz in (('/scan', SCAN_MIN_HZ), ('/odom', ODOM_MIN_HZ)):
         rate = rate_stats(rec.recv[topic])
@@ -216,16 +240,41 @@ def check_rates(duration):
                                'other applications, give Docker more CPUs'))
         else:
             out.append(Finding(OK, f'{topic} at {rate.mean_hz:.2f} Hz'))
+    out += camera_findings({t: rate_stats(rec.recv[t]) for t, _m, _h in CAMERA_STAGES},
+                           rec.graph_topics, duration)
     if '/clock' in rec.graph_topics:
         out.append(Finding(WARN, 'a /clock topic exists, but mbot_sim runs on the wall clock',
                            'do not bridge /clock and do not set use_sim_time'))
     return out
 
 
+def camera_findings(rates, graph_topics, duration):
+    """Check each camera stage from {topic: RateStats or None} and the topics in the graph."""
+    if CAMERA_STAGES[0][0] not in graph_topics:
+        return [Finding(INFO, 'no camera topics, so the camera pipeline is not checked '
+                        '(start sim_bringup with camera:=true to check it)')]
+    out = []
+    for topic, _msg_type, min_hz in CAMERA_STAGES:
+        rate = rates.get(topic)
+        if topic not in graph_topics:
+            out.append(Finding(INFO, f'{topic} is not published '
+                               '(start sim_apriltag.launch.py to check it)'))
+        elif rate is None:
+            out.append(Finding(WARN, f'no {topic} messages in {duration:g} s',
+                               'check the log of the node that publishes it'))
+        elif rate.mean_hz < min_hz:
+            out.append(Finding(WARN, f'{topic} at {rate.mean_hz:.2f} Hz (< {min_hz:g} Hz)',
+                               'frames are lost at this stage: check the real-time factor '
+                               'and the CPU use of the node that publishes it'))
+        else:
+            out.append(Finding(OK, f'{topic} at {rate.mean_hz:.2f} Hz'))
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Check that this machine can run mbot_sim.')
     parser.add_argument('--duration', type=float, default=5.0,
-                        help='seconds to measure /scan and /odom (default: 5)')
+                        help='seconds to measure the topic rates (default: 5)')
     parser.add_argument('--skip-ros', action='store_true', help='skip the topic rate check')
     parser.add_argument('--skip-gz', action='store_true', help='skip the real-time factor check')
     args = parser.parse_args(argv)

@@ -1,4 +1,8 @@
-from mbot_sim_tools.doctor import check_ros_env, OK, parse_glxinfo, parse_rtf, WARN
+from mbot_sim_tools.doctor import (
+    camera_findings, CAMERA_STAGES, check_ros_env, INFO, OK, parse_glxinfo, parse_rtf,
+    rate_topics, WARN)
+from mbot_sim_tools.stats import rate_stats
+import numpy as np
 import pytest
 
 STATS = """header {
@@ -45,3 +49,45 @@ def test_ros_env_other_settings():
     assert _levels({'ROS_DISTRO': 'jazzy', 'ROS_AUTOMATIC_DISCOVERY_RANGE': 'LOCALHOST',
                     'ROS_DOMAIN_ID': 'abc'}) == [OK, OK, WARN]
     assert _levels({}) == [WARN, WARN, WARN]
+
+
+def _rate(hz, seconds=5.0):
+    return rate_stats(np.arange(0.0, seconds, 1.0 / hz))
+
+
+def test_camera_stages_in_order():
+    """Camera driver, rectification, AprilTag detection: where frames get lost."""
+    assert [topic for topic, _type, _hz in CAMERA_STAGES] == [
+        '/camera/image_raw', '/image_rect', '/detections']
+
+
+def test_camera_stage_rates():
+    rates = {'/camera/image_raw': _rate(10), '/image_rect': _rate(4), '/detections': None}
+    graph = {'/camera/image_raw', '/image_rect'}
+    findings = camera_findings(rates, graph, 5.0)
+    assert [f.level for f in findings] == [OK, WARN, INFO]
+    assert '/image_rect at 4' in findings[1].message
+    assert 'sim_apriltag' in findings[2].message
+
+
+def test_camera_stage_without_messages_warns():
+    rates = {'/camera/image_raw': None, '/image_rect': None, '/detections': None}
+    findings = camera_findings(rates, {'/camera/image_raw'}, 5.0)
+    assert findings[0].level == WARN and 'no /camera/image_raw messages' in findings[0].message
+
+
+def test_no_camera_is_one_note():
+    findings = camera_findings({}, {'/scan', '/odom'}, 5.0)
+    assert [f.level for f in findings] == [INFO]
+    assert 'camera:=true' in findings[0].message
+
+
+def test_rate_topics_take_camera_stages_raw():
+    """Only arrival times are needed: deserializing 0.9 MB images loses frames in Python."""
+    topics = rate_topics()
+    assert {'/scan', '/odom'} <= set(topics)
+    for topic, _type, _hz in CAMERA_STAGES:
+        assert topics[topic]['raw'] is True
+        # Best effort over UDP drops a whole image when one fragment is lost.
+        assert topics[topic]['reliability'] == 'reliable'
+    assert not topics['/scan'].get('raw') and not topics['/odom'].get('raw')
