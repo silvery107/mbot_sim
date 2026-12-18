@@ -217,3 +217,10 @@ def test_union_bounds_and_fixed_frame():
     assert union_bounds((0, 0, 1, 1), (-0.5, 0.2, 0.8, 2)) == (-0.5, 0, 1, 2)
     assert fixed_frame(RVIZ_DIR / 'sim_camera.rviz') == 'odom'
     assert fixed_frame(RVIZ_DIR / 'sim_camera_map.rviz') == 'map'
+
+
+@pytest.mark.parametrize('name', sorted(p.name for p in RVIZ_DIR.glob('*.rviz')))
+def test_rviz_frame_rate(name):
+    """RViz redraws at 15 FPS: enough to watch the robot, half the CPU of the default 30."""
+    manager = yaml.safe_load((RVIZ_DIR / name).read_text())['Visualization Manager']
+    assert manager['Global Options']['Frame Rate'] == 15
