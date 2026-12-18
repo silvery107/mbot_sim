@@ -280,8 +280,11 @@ existing link or joint:
 - visuals: `simple` replaces the 29 MB chassis mesh (about 530k triangles) by a
   box. `mesh` points the chassis visual at a copy that `mesh_simplify` builds
   once per world (vertex clustering at 2 mm per material, about 28k
-  triangles, same colors and frame), which costs the Gazebo window no more
-  than the box,
+  triangles, same frame), which costs the Gazebo window no more than the
+  box. The copy keeps the CAD colors except the RPLidar, which the CAD file
+  draws grey (`CHASSIS_COLORS`). The wheels use their own near-black
+  material, because mbot_description's "black" is 0.2 grey and Gazebo's
+  lights show it light grey. RViz shows mbot_description unchanged,
 - Gazebo plugins: DiffDrive (nominal R, 2B, topic `/model/mbot/cmd_vel`,
   odom/tf on unused topics), JointStatePublisher (wheel joints, 200 Hz), OdometryPublisher
   (`/model/mbot/odometry`, 200 Hz, dimensions 2), an IMU sensor on `base_link`

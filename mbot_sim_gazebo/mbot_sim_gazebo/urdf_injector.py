@@ -48,6 +48,7 @@ CAMERA_LINK, CAMERA_JOINT = 'camera', 'camera_joint'
 CASTER_LINK, CASTER_JOINT = 'caster_link', 'caster_joint'
 CAMERA_GZ_LINK, CAMERA_GZ_JOINT = 'camera_gz', 'camera_joint_gz'
 CHASSIS_MESH = 'mbot-classic-simplied.dae'   # in mbot_description/meshes
+LIDAR_MATERIAL = 'ID69'              # the RPLidar A1 in CHASSIS_MESH
 
 MODEL_PREFIX = '/model/mbot'
 IMU_RATE, ODOMETRY_RATE, JOINT_STATE_RATE, CAMERA_RATE = 100, 200, 200, 10
@@ -56,8 +57,11 @@ CAMERA_HFOV = 1.085                  # rad
 CAMERA_NOISE_STD = 0.007
 
 BODY_COLOR = '0.15 0.35 0.75 1'
-LIDAR_COLOR = '0.1 0.1 0.1 1'
+BLACK = '0.05 0.05 0.05 1'           # wheels and lidar
+LIDAR_COLOR = WHEEL_COLOR = BLACK
 CASTER_COLOR = '0.6 0.6 0.6 1'
+# mesh_simplify colors for CHASSIS_MESH: its CAD file draws the black lidar grey.
+CHASSIS_COLORS = {LIDAR_MATERIAL: tuple(float(v) for v in BLACK.split())}
 
 
 @dataclass(frozen=True)
@@ -184,6 +188,11 @@ def _setup_wheel(link: ET.Element, joint: ET.Element, radius: float, base_radius
     link.insert(0, _inertial(WHEEL_MASS, (0, 0, 0), _cylinder_inertia(WHEEL_MASS, radius,
                                                                       WHEEL_WIDTH)))
     link.append(_shape('collision', (0, 0, 0), 'sphere', radius=_fmt(radius)))
+    # mbot_description's "black" is 0.2 grey, which Gazebo's lights show light grey.
+    for visual in link.findall('visual'):
+        _remove_all(visual, 'material')
+        ET.SubElement(ET.SubElement(visual, 'material', name='mbot_wheel'), 'color',
+                      rgba=WHEEL_COLOR)
 
     x, y, z = _xyz(joint)
     if abs(y) < 1e-6:

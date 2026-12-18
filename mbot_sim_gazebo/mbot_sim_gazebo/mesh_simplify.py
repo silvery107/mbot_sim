@@ -6,11 +6,13 @@ triangles. Software rendering draws all of them in every frame, which costs
 the Gazebo window about half a core. This module flattens the Collada scene
 into one set of triangles per material, merges the vertices that fall into
 the same small cube (vertex clustering, 2 mm by default) and writes the result
-back as Collada with the same materials and colors. The chassis keeps its look
-at the size it has on screen, with about 28k triangles.
+back as Collada with the same materials. The chassis keeps its look at the
+size it has on screen, with about 28k triangles. A material's color can be
+replaced on the way (``colors``), for parts the CAD file colors wrongly.
 """
 
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -240,18 +242,36 @@ def write_collada(path, parts):
     ET.ElementTree(root).write(path, xml_declaration=True, encoding='utf-8')
 
 
-def simplify_collada(src, dst, cell=DEFAULT_CELL):
-    """Write the clustered copy of ``src`` to ``dst``, return (triangles before, after)."""
+def simplify_collada(src, dst, cell=DEFAULT_CELL, colors=None):
+    """
+    Write the clustered copy of ``src`` to ``dst``, return (triangles before, after).
+
+    ``colors`` maps a material id to the RGBA to use instead of its own. Ids
+    the file does not have are ignored.
+    """
+    colors = colors or {}
     parts = load_collada(src)
-    clustered = {name: (p.rgba, *cluster(p.triangles, cell)) for name, p in parts.items()}
+    clustered = {name: (tuple(colors.get(name, p.rgba)), *cluster(p.triangles, cell))
+                 for name, p in parts.items()}
     write_collada(dst, clustered)
     return (sum(len(p.triangles) for p in parts.values()),
             sum(len(faces) for _rgba, _v, faces in clustered.values()))
 
 
-def ensure_simplified(src, dst, cell=DEFAULT_CELL):
-    """Return ``dst``, writing it first when it is missing or older than ``src``."""
+def ensure_simplified(src, dst, cell=DEFAULT_CELL, colors=None):
+    """
+    Return ``dst``, writing it first when it is missing or out of date.
+
+    It is out of date when ``src`` is newer, or when ``cell`` or ``colors``
+    differ from the ones it was written with (kept next to it in a .key file).
+    """
     src, dst = Path(src), Path(dst)
-    if not dst.is_file() or dst.stat().st_mtime < src.stat().st_mtime:
-        simplify_collada(src, dst, cell)
+    key_path = dst.with_name(dst.name + '.key')
+    key = json.dumps({'cell': cell, 'colors': {name: list(rgba) for name, rgba
+                                               in sorted((colors or {}).items())}})
+    stale = (not dst.is_file() or dst.stat().st_mtime < src.stat().st_mtime
+             or not key_path.is_file() or key_path.read_text() != key)
+    if stale:
+        simplify_collada(src, dst, cell, colors)
+        key_path.write_text(key)
     return dst

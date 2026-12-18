@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Gazebo window draws the wheels and the lidar black, as on the robot.
+  The chassis copy is rebuilt when its colors change.
+
 ## 0.2.0 (2026-12-17)
 
 Handover release for the course staff ([docs/HANDOVER.md](docs/HANDOVER.md)).

@@ -105,7 +105,7 @@ def _window_actions(sim_share, out_dir, world, gui, rviz, rviz_config, camera):
 def _launch_setup(context):
     from mbot_sim_gazebo.layout import load_layout, resolve_layout
     from mbot_sim_gazebo.mesh_simplify import ensure_simplified
-    from mbot_sim_gazebo.urdf_injector import CHASSIS_MESH, inject
+    from mbot_sim_gazebo.urdf_injector import CHASSIS_COLORS, CHASSIS_MESH, inject
     from mbot_sim_gazebo.world_builder import build
 
     def arg(name):
@@ -149,7 +149,7 @@ def _launch_setup(context):
     if visual == 'mesh':
         chassis_mesh = str(ensure_simplified(
             os.path.join(description_share, 'meshes', CHASSIS_MESH),
-            os.path.join(out_dir, 'meshes', CHASSIS_MESH)))
+            os.path.join(out_dir, 'meshes', CHASSIS_MESH), colors=CHASSIS_COLORS))
 
     sim_urdf_path = os.path.join(out_dir, f'{ROBOT_NAME}.urdf')
     with open(sim_urdf_path, 'w') as f:

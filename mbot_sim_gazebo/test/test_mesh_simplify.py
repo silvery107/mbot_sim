@@ -137,6 +137,29 @@ def test_ensure_simplified_only_rebuilds_when_the_source_changes(tmp_path):
     assert not dst.read_text().endswith('<!-- kept -->')
 
 
+def test_simplify_collada_overrides_colors(tmp_path):
+    src, dst = tmp_path / 'two.dae', tmp_path / 'out.dae'
+    src.write_text(DAE)
+    simplify_collada(src, dst, colors={'red': (0.1, 0.1, 0.1, 1.0), 'missing': (1, 1, 1, 1)})
+    parts = load_collada(dst)
+    assert sorted(parts) == ['blue', 'red']
+    assert parts['red'].rgba == pytest.approx((0.1, 0.1, 0.1, 1.0))
+    assert parts['blue'].rgba == pytest.approx((0.0, 0.0, 1.0, 1.0))
+
+
+def test_ensure_simplified_rebuilds_when_the_colors_change(tmp_path):
+    src, dst = tmp_path / 'two.dae', tmp_path / 'out' / 'two.dae'
+    src.write_text(DAE)
+    ensure_simplified(src, dst)
+    assert load_collada(dst)['red'].rgba == pytest.approx((1.0, 0.0, 0.0, 1.0))
+    dark = {'red': (0.1, 0.1, 0.1, 1.0)}
+    ensure_simplified(src, dst, colors=dark)
+    assert load_collada(dst)['red'].rgba == pytest.approx(dark['red'])
+    dst.write_text(dst.read_text() + '<!-- kept -->')
+    ensure_simplified(src, dst, colors=dark)
+    assert dst.read_text().endswith('<!-- kept -->')
+
+
 def _chassis_mesh():
     try:
         from ament_index_python.packages import get_package_share_directory
@@ -161,3 +184,20 @@ def test_simplify_the_chassis_mesh(tmp_path):
     lo2 = np.min([p.triangles.reshape(-1, 3).min(axis=0) for p in simple.values()], axis=0)
     hi2 = np.max([p.triangles.reshape(-1, 3).max(axis=0) for p in simple.values()], axis=0)
     assert lo2 == pytest.approx(lo, abs=0.002) and hi2 == pytest.approx(hi, abs=0.002)
+
+
+@pytest.mark.skipif(_chassis_mesh() is None, reason='mbot_description is not installed')
+def test_the_chassis_lidar_is_black(tmp_path):
+    """The CAD file draws the RPLidar grey. On the robot it is black."""
+    from mbot_sim_gazebo.urdf_injector import CHASSIS_COLORS, LIDAR_MATERIAL
+    original = load_collada(_chassis_mesh())
+    lidar = original[LIDAR_MATERIAL].triangles.reshape(-1, 3)
+    top = max(p.triangles.reshape(-1, 3)[:, 2].max() for p in original.values())
+    # The lidar material is the RPLidar A1: the top of the robot, about 10 x 7 cm.
+    assert lidar[:, 2].max() == pytest.approx(top)
+    size = lidar.max(axis=0) - lidar.min(axis=0)
+    assert sorted(size[:2]) == pytest.approx([0.072, 0.098], abs=0.01)
+
+    dst = tmp_path / 'chassis.dae'
+    simplify_collada(_chassis_mesh(), dst, colors=CHASSIS_COLORS)
+    assert max(load_collada(dst)[LIDAR_MATERIAL].rgba[:3]) <= 0.1

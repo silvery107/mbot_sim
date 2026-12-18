@@ -261,6 +261,15 @@ def test_mesh_visual_uses_the_simplified_chassis(mbot_urdf):
     assert wheel == ['package://mbot_description/meshes/wheel_l.stl']
 
 
+@pytest.mark.parametrize('visual', ['simple', 'mesh'])
+def test_the_wheels_are_black(mbot_urdf, visual):
+    """mbot_description calls the wheels black but colours them 0.2 grey."""
+    robot = parse(inject(mbot_urdf, visual=visual))
+    for name in ('left_wheel_link', 'right_wheel_link'):
+        colors = [floats(c.get('rgba')) for c in links(robot)[name].iter('color')]
+        assert len(colors) == 1 and max(colors[0][:3]) <= 0.1, name
+
+
 def test_option_forms_agree(mbot_urdf):
     expected = inject(mbot_urdf, InjectOptions(seed=3, camera=True))
     assert inject(mbot_urdf, {'seed': 3, 'camera': True}) == expected
