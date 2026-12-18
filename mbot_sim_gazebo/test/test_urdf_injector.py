@@ -253,6 +253,15 @@ def test_visual_modes(mbot_urdf):
         assert meshes(robot, 'left_wheel_link') == [f'{meshes_dir}/wheel_l.stl']
 
 
+def test_mesh_visual_uses_the_simplified_chassis(mbot_urdf):
+    """The Gazebo window draws a lighter copy of the chassis mesh, the wheels stay."""
+    robot = parse(inject(mbot_urdf, visual='mesh', chassis_mesh='/tmp/w/meshes/chassis.dae'))
+    base = [m.get('filename') for m in links(robot)['base_link'].iter('mesh')]
+    assert base == ['file:///tmp/w/meshes/chassis.dae']
+    wheel = [m.get('filename') for m in links(robot)['left_wheel_link'].iter('mesh')]
+    assert wheel == ['package://mbot_description/meshes/wheel_l.stl']
+
+
 def test_option_forms_agree(mbot_urdf):
     expected = inject(mbot_urdf, InjectOptions(seed=3, camera=True))
     assert inject(mbot_urdf, {'seed': 3, 'camera': True}) == expected

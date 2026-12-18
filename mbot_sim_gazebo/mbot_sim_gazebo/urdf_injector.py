@@ -46,6 +46,7 @@ LIDAR_JOINT = 'lidar_joint'
 CAMERA_LINK, CAMERA_JOINT = 'camera', 'camera_joint'
 CASTER_LINK, CASTER_JOINT = 'caster_link', 'caster_joint'
 CAMERA_GZ_LINK, CAMERA_GZ_JOINT = 'camera_gz', 'camera_joint_gz'
+CHASSIS_MESH = 'mbot-classic-simplied.dae'   # in mbot_description/meshes
 
 MODEL_PREFIX = '/model/mbot'
 IMU_RATE, ODOMETRY_RATE, JOINT_STATE_RATE, CAMERA_RATE = 100, 200, 200, 10
@@ -65,6 +66,7 @@ class InjectOptions:
     visual: str = 'simple'           # simple | mesh
     camera: bool = False
     camera_hfov: float = CAMERA_HFOV
+    chassis_mesh: str | None = None  # with visual mesh: path of a lighter chassis mesh
 
     def __post_init__(self):
         if self.visual not in ('simple', 'mesh'):
@@ -117,7 +119,7 @@ def inject(urdf_xml: str, options: InjectOptions | Mapping | None = None, **over
         f'{geometry.right_wheel_radius:.6f} (right), true base radius '
         f'{geometry.base_radius:.6f}, nominal {WHEEL_RADIUS} / {BASE_RADIUS} '))
 
-    _setup_chassis(links[BASE_LINK], joints.get(LIDAR_JOINT), opts.visual)
+    _setup_chassis(links[BASE_LINK], joints.get(LIDAR_JOINT), opts.visual, opts.chassis_mesh)
     _setup_wheel(links[LEFT_WHEEL], joints[LEFT_JOINT], geometry.left_wheel_radius,
                  geometry.base_radius)
     _setup_wheel(links[RIGHT_WHEEL], joints[RIGHT_JOINT], geometry.right_wheel_radius,
@@ -145,7 +147,8 @@ def inject(urdf_xml: str, options: InjectOptions | Mapping | None = None, **over
 # ---------------------------------------------------------------- links
 
 
-def _setup_chassis(link: ET.Element, lidar_joint: ET.Element | None, visual: str) -> None:
+def _setup_chassis(link: ET.Element, lidar_joint: ET.Element | None, visual: str,
+                   chassis_mesh: str | None = None) -> None:
     _remove_all(link, 'inertial', 'collision')
     link.insert(0, _inertial(CHASSIS_MASS, CHASSIS_XYZ, _box_inertia(CHASSIS_MASS, CHASSIS_SIZE)))
     link.append(_shape('collision', CHASSIS_XYZ, 'box', size=_fmt(*CHASSIS_SIZE)))
@@ -159,6 +162,10 @@ def _setup_chassis(link: ET.Element, lidar_joint: ET.Element | None, visual: str
                                radius=_fmt(LIDAR_VISUAL_RADIUS),
                                length=_fmt(LIDAR_VISUAL_LENGTH),
                                color=('mbot_lidar', LIDAR_COLOR)))
+    elif chassis_mesh:
+        # mesh_simplify's copy has the original frame and materials, so only the file changes.
+        for mesh in link.iter('mesh'):
+            mesh.set('filename', f'file://{Path(chassis_mesh).absolute()}')
 
 
 def _setup_wheel(link: ET.Element, joint: ET.Element, radius: float, base_radius: float) -> None:

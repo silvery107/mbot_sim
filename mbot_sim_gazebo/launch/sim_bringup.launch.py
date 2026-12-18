@@ -111,7 +111,8 @@ def _window_actions(sim_share, out_dir, world, gui, rviz, rviz_config, camera):
 
 def _launch_setup(context):
     from mbot_sim_gazebo.layout import load_layout, resolve_layout
-    from mbot_sim_gazebo.urdf_injector import inject
+    from mbot_sim_gazebo.mesh_simplify import ensure_simplified
+    from mbot_sim_gazebo.urdf_injector import CHASSIS_MESH, inject
     from mbot_sim_gazebo.world_builder import build
 
     def arg(name):
@@ -150,10 +151,17 @@ def _launch_setup(context):
     xacro_file = os.path.join(description_share, 'urdf', 'mbot_classic.urdf.xacro')
     robot_desc = xacro.process_file(xacro_file).toxml()
 
+    # The Gazebo window draws a lighter copy of the chassis (mesh_simplify).
+    chassis_mesh = None
+    if visual == 'mesh':
+        chassis_mesh = str(ensure_simplified(
+            os.path.join(description_share, 'meshes', CHASSIS_MESH),
+            os.path.join(out_dir, 'meshes', CHASSIS_MESH)))
+
     sim_urdf_path = os.path.join(out_dir, f'{ROBOT_NAME}.urdf')
     with open(sim_urdf_path, 'w') as f:
         f.write(inject(robot_desc, seed=seed, geometry_error=geometry_error,
-                       camera=camera, visual=visual))
+                       camera=camera, visual=visual, chassis_mesh=chassis_mesh))
 
     bridge_config = _render_bridge_config(
         os.path.join(sim_share, 'config', 'bridge.yaml.in'),
