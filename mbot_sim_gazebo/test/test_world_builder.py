@@ -71,8 +71,11 @@ def test_world_sdf_structure(built, name):
     plugins = [(p.get('filename'), p.get('name')) for p in world.findall('plugin')]
     assert plugins == BASE_SYSTEMS
     assert world.find('scene/grid').text == 'false'
+    # Shadows are off by default: in software rendering they cost more than
+    # anything else in the camera image and the Gazebo window.
+    assert world.find('scene/shadows').text == 'false'
     sun = world.find("light[@name='sun']")
-    assert sun.get('type') == 'directional' and sun.find('cast_shadows').text == 'true'
+    assert sun.get('type') == 'directional' and sun.find('cast_shadows').text == 'false'
     assert world.find("light[@name='fill']/cast_shadows").text == 'false'
     ground = world.find("model[@name='ground_plane']")
     assert ground.find('static').text == 'true'
@@ -199,6 +202,24 @@ def _have_libapriltag():
     except TagAssetError:
         return False
     return True
+
+
+def test_shadows_on_request(tmp_path):
+    result = build(LAYOUT_DIR / 'grid_maze_example.yaml', tmp_path, shadows=True)
+    world = ET.parse(result['world_sdf']).getroot().find('world')
+    assert world.find('scene/shadows').text == 'true'
+    assert world.find("light[@name='sun']/cast_shadows").text == 'true'
+    assert world.find("light[@name='fill']/cast_shadows").text == 'false'
+
+
+def test_make_world_cli_shadows(tmp_path, script_env):
+    result = subprocess.run(
+        [sys.executable, str(PACKAGE_ROOT / 'scripts' / 'make_world'), 'grid_maze_example',
+         '-o', str(tmp_path), '--shadows'],
+        capture_output=True, text=True, env=script_env, timeout=120)
+    assert result.returncode == 0, result.stderr
+    world = ET.parse(tmp_path / 'world.sdf').getroot().find('world')
+    assert world.find('scene/shadows').text == 'true'
 
 
 def test_world_sdf_tags_without_assets_fall_back_to_boxes():

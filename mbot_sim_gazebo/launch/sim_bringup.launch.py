@@ -125,6 +125,7 @@ def _launch_setup(context):
     gui = flag('gui')
     distortion = flag('distortion')
     rviz = flag('rviz')
+    shadows = flag('shadows')
     geometry_error = float(arg('geometry_error'))
     visual = arg('visual')
     if visual == 'auto':
@@ -141,7 +142,7 @@ def _launch_setup(context):
     world_name = load_layout(layout_path).name
     out_dir = os.path.join(OUTPUT_ROOT, world_name)
 
-    world = build(layout_path, out_dir, camera=camera)
+    world = build(layout_path, out_dir, camera=camera, shadows=shadows)
     spawn = world['spawn']
     spawn_x, spawn_y, spawn_yaw = (float(spawn[k]) for k in ('x', 'y', 'yaw'))
 
@@ -250,6 +251,9 @@ def generate_launch_description():
             'geometry_error', default_value='0.01',
             description='Max relative error of the true wheel radii and track'),
         DeclareLaunchArgument('rviz', default_value='false', description='Start RViz'),
+        DeclareLaunchArgument(
+            'shadows', default_value='false',
+            description='Let the sun cast shadows (costs a lot in software rendering)'),
         DeclareLaunchArgument(
             'rviz_config', default_value='',
             description='RViz layout: sim (robot and scan in odom), camera (adds the map, '

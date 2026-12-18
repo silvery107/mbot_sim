@@ -58,7 +58,9 @@ TAG_TEXTURE = 'materials/textures/tag48_12_{id:05d}.png'
 PHYSICS_STEP = 0.005
 
 # Looks of the lab maze: yellow plastic panels, blue posts, terrazzo floor
-# (floor_assets). The lights are a warm sun with shadows and a soft fill.
+# (floor_assets). The lights are a warm sun and a soft fill. The sun casts
+# shadows only on request: in software rendering they cost more than anything
+# else in the camera image and the Gazebo window.
 WALL_COLOR = '1.0 0.76 0.05 1'
 BOX_COLOR = '0.12 0.55 0.95 1'
 GROUND_COLOR = '0.72 0.71 0.68 1'
@@ -388,7 +390,8 @@ def rasterize(solids: list[Solid], resolution: float, margin: float,
 
 
 def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
-              tag_assets: dict | None = None, floor: tuple | None = None) -> str:
+              tag_assets: dict | None = None, floor: tuple | None = None,
+              shadows: bool = False) -> str:
     """The world SDF of DESIGN.md section 7.1 as a string.
 
     ``tag_assets`` maps tag ids to ``(mesh, texture)`` paths from
@@ -396,6 +399,7 @@ def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
     fall back to a thin box with a relative texture path. ``floor`` is the
     ``(mesh, texture)`` of :func:`mbot_sim_gazebo.floor_assets.build_floor_assets`,
     laid under the centre of the solids. Without it the ground is plain grey.
+    ``shadows`` lets the sun cast shadows.
     """
     sdf = ET.Element('sdf', version='1.9')
     world = ET.SubElement(sdf, 'world', name=name)
@@ -419,13 +423,13 @@ def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
     scene = ET.SubElement(world, 'scene')
     _text(scene, 'ambient', '0.55 0.55 0.55 1')
     _text(scene, 'background', ROOM_COLOR)
-    _text(scene, 'shadows', 'true')
+    _text(scene, 'shadows', str(shadows).lower())
     _text(scene, 'grid', 'false')
 
     # Sun from behind the Gazebo window's default view (south, a little
     # west), so the walls facing the viewer are lit and shadows fall away.
     sun = ET.SubElement(world, 'light', type='directional', name='sun')
-    _text(sun, 'cast_shadows', 'true')
+    _text(sun, 'cast_shadows', str(shadows).lower())
     _text(sun, 'pose', '0 0 10 0 0 0')
     _text(sun, 'diffuse', '1 0.97 0.9 1')
     _text(sun, 'specular', '0.3 0.3 0.3 1')
@@ -565,7 +569,8 @@ def _fmt(*values: float) -> str:
 # ---------------------------------------------------------------- build
 
 
-def build(layout_path: str | Path, out_dir: str | Path, camera: bool = False) -> dict:
+def build(layout_path: str | Path, out_dir: str | Path, camera: bool = False,
+          shadows: bool = False) -> dict:
     """Build every output of ``layout_path`` into ``out_dir``.
 
     Returns a dict with the output paths (``world_sdf``, ``ground_truth_pgm``,
@@ -598,7 +603,8 @@ def build(layout_path: str | Path, out_dir: str | Path, camera: bool = False) ->
     floor = build_floor_assets(out_dir)
 
     world_path = out_dir / 'world.sdf'
-    world_path.write_text(world_sdf(layout.name, solids, layout.tags, camera, tag_assets, floor))
+    world_path.write_text(world_sdf(layout.name, solids, layout.tags, camera, tag_assets, floor,
+                                    shadows))
     pgm_path, gt_yaml_path = write_map(grid, out_dir)
     spawn = {'x': layout.spawn.x, 'y': layout.spawn.y, 'yaw': layout.spawn.yaw}
     spawn_path = out_dir / 'spawn.yaml'
@@ -648,12 +654,13 @@ def main(argv: list[str] | None = None) -> int:
                         help='output directory (default: /tmp/mbot_sim/<layout name>)')
     parser.add_argument('--camera', action='store_true',
                         help='camera world: add the Sensors system and the AprilTag models')
+    parser.add_argument('--shadows', action='store_true', help='let the sun cast shadows')
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
     try:
         layout_path = resolve_layout(args.layout)
         out_dir = args.out_dir or Path('/tmp/mbot_sim') / load_layout(layout_path).name
-        result = build(layout_path, out_dir, camera=args.camera)
+        result = build(layout_path, out_dir, camera=args.camera, shadows=args.shadows)
     except (LayoutError, ValueError, OSError) as err:
         print(f'make_world: error: {err}', file=sys.stderr)
         return 1
