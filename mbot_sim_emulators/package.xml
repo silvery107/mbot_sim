@@ -9,7 +9,7 @@
     (sllidar_node).
   </description>
   <maintainer email="yulunz@umich.edu">silvery107</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

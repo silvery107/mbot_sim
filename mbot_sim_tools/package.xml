@@ -8,7 +8,7 @@
     doctor and ground-truth evaluation of poses and maps.
   </description>
   <maintainer email="yulunz@umich.edu">silvery107</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>

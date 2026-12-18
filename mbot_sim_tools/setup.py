@@ -19,7 +19,7 @@ setup(
     maintainer_email='yulunz@umich.edu',
     description='mbot_sim interface contract check, environment doctor and '
                 'ground-truth evaluation',
-    license='TODO: License declaration',
+    license='MIT',
     extras_require={'test': ['pytest']},
     entry_points={
         'console_scripts': [
