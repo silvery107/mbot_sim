@@ -159,14 +159,21 @@ def check_opengl():
         renderer = parse_glxinfo(proc.stdout) if proc.returncode == 0 else None
     except subprocess.TimeoutExpired:
         renderer = None
+    return [renderer_finding(renderer)]
+
+
+def renderer_finding(renderer):
+    """Classify the OpenGL renderer string, or None without a display."""
     if renderer is None:
-        return [Finding(INFO, 'no OpenGL display, skipping the renderer check (fine for '
-                        'lidar worlds, Gazebo runs headless)')]
+        return Finding(INFO, 'no OpenGL display, skipping the renderer check (fine for '
+                       'lidar worlds, Gazebo runs headless)')
     if any(s in renderer.lower() for s in SOFTWARE_RENDERERS):
-        return [Finding(WARN, f'software OpenGL renderer ({renderer}): camera worlds and GUIs '
-                        'will be slow', 'keep camera:=false and gui:=false, or use the sim-gpu '
-                        'service with the NVIDIA Container Toolkit')]
-    return [Finding(OK, f'OpenGL renderer: {renderer}')]
+        # Not a warning: with both windows and the camera the sim holds real time
+        # on 8 laptop-class cores (mbot_sim_bench full).
+        return Finding(INFO, f'software OpenGL renderer ({renderer}): the windows and the '
+                       'camera render on the CPU, which needs about 4 free cores with both '
+                       'windows and the camera open')
+    return Finding(OK, f'OpenGL renderer: {renderer}')
 
 
 def parse_rtf(text):

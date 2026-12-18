@@ -24,10 +24,9 @@ import yaml
 
 OUTPUT_ROOT = '/tmp/mbot_sim'
 ROBOT_NAME = 'mbot'
-GUI_HINT = ('this shell has no display (the sim container never has one). From a host '
-            'terminal in mbot_sim/docker run "docker compose --profile gui run --rm gui" for '
-            'the Gazebo window, or append "rviz2 -d /opt/mbot_ws/install/share/mbot_sim_gazebo/'
-            'rviz/sim.rviz" for RViz. The sim itself keeps running.')
+GUI_HINT = ('this shell has no display (the sim container never has one). For windows use '
+            'the sim-x11 service on a Linux desktop or the vnc service elsewhere (README, '
+            'Troubleshooting). The sim itself keeps running.')
 
 
 def _has_display():

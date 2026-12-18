@@ -1,6 +1,6 @@
 from mbot_sim_tools.doctor import (
     camera_findings, CAMERA_STAGES, check_ros_env, INFO, OK, parse_glxinfo, parse_rtf,
-    rate_topics, WARN)
+    rate_topics, renderer_finding, WARN)
 from mbot_sim_tools.stats import rate_stats
 import numpy as np
 import pytest
@@ -91,3 +91,11 @@ def test_rate_topics_take_camera_stages_raw():
         # Best effort over UDP drops a whole image when one fragment is lost.
         assert topics[topic]['reliability'] == 'reliable'
     assert not topics['/scan'].get('raw') and not topics['/odom'].get('raw')
+
+
+def test_software_rendering_is_a_note_not_a_warning():
+    """Software rendering holds real time on 8 cores with both windows and the camera."""
+    finding = renderer_finding('llvmpipe (LLVM 20.1.2, 256 bits)')
+    assert finding.level == INFO and 'CPU' in finding.message
+    assert renderer_finding('NVIDIA GeForce RTX 4090/PCIe/SSE2').level == OK
+    assert renderer_finding(None).level == INFO

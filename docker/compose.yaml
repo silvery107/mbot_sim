@@ -8,7 +8,7 @@
 # On Linux, build with your own ids so files in the mounted labs repo stay yours:
 #   MBOT_UID=$(id -u) MBOT_GID=$(id -g) docker compose build
 #
-# Run only one of sim, sim-gpu, sim-x11, sim-gpu-x11 and vnc at a time (they
+# Run only one of sim, sim-x11, sim-gpu-x11, sim-dev and vnc at a time (they
 # share host ports).
 
 name: mbot_sim
@@ -27,29 +27,11 @@ services:
     stdin_open: true
     tty: true
     shm_size: 2gb
-    ipc: shareable            # lets the gui service share ROS shared memory
     ports:
       - "127.0.0.1:8765:8765"   # foxglove_bridge
     volumes:
       - ${MBOT_LABS_DIR:-../../mbot_ros_labs}:/ws/src/mbot_ros_labs
     command: ["sleep", "infinity"]
-
-  # NVIDIA GPU (needs the NVIDIA Container Toolkit):
-  #   docker compose --profile gpu up -d sim-gpu
-  sim-gpu:
-    extends:
-      service: sim
-    profiles: [gpu]
-    environment: &nvidia-env
-      NVIDIA_VISIBLE_DEVICES: all
-      NVIDIA_DRIVER_CAPABILITIES: all
-    deploy: &nvidia-deploy
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
 
   # Linux desktop: GUI windows (rviz2, gz sim -g, rqt) on the host X server,
   # rendered in software inside the container. No xhost change is needed
@@ -76,8 +58,16 @@ services:
       service: sim
     profiles: [gpu-x11]
     environment:
-      <<: [*nvidia-env, *x11-env]
-    deploy: *nvidia-deploy
+      <<: *x11-env
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: all
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
@@ -101,27 +91,6 @@ services:
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
       - ..:/ws/src/mbot_sim
-
-  # Windows for a running `sim` on a Linux desktop. The container joins the
-  # network and IPC namespaces of `sim`, so the Gazebo GUI and ROS tools (rviz2,
-  # rqt) see the same simulation, including ROS shared-memory transport:
-  #   docker compose --profile gui run --rm gui                  # Gazebo window
-  #   docker compose --profile gui run --rm gui rviz2 -d /opt/mbot_ws/install/share/mbot_sim_gazebo/rviz/sim.rviz
-  # Rendering runs on the CPU and slows the sim: close the window when done.
-  gui:
-    image: mbot_sim:jazzy
-    profiles: [gui]
-    network_mode: service:sim
-    ipc: service:sim
-    init: true
-    environment:
-      DISPLAY: ${DISPLAY:-:0}
-      XAUTHORITY: /tmp/.Xauthority
-      GZ_SIM_RESOURCE_PATH: /opt/mbot_ws/install/share:/opt/mbot_ws/install/share/mbot_sim_gazebo
-    volumes:
-      - /tmp/.X11-unix:/tmp/.X11-unix
-      - ${XAUTHORITY:-~/.Xauthority}:/tmp/.Xauthority:ro
-    command: ["gz", "sim", "-g"]
 
   # Optional browser desktop for gz sim -g and rviz2 (software rendering):
   #   docker compose --profile vnc up -d vnc

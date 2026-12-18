@@ -111,7 +111,7 @@ Topics under `/sim/` are internal to the simulator. Student code must not use th
 | `world` | `maze1` | layout name in `mbot_sim_gazebo/layouts/`, or a path to a layout YAML |
 | `seed` | `0` | seed for sensor noise, IMU bias and geometry error |
 | `camera` | `false` | add the camera (`/camera/image_raw`, `/camera/camera_info`) |
-| `gui` | `false` | start the Gazebo GUI. Only where the shell has a display: in the `sim` container use the `gui` service instead (see Troubleshooting) |
+| `gui` | `false` | start the Gazebo GUI. Only where the shell has a display: use the `sim-x11` service on a Linux desktop, or `vnc` elsewhere (see Troubleshooting) |
 | `distortion` | `true` | lidar beams measured over the sweep, as on the real RPLidar |
 | `visual` | `auto` | `mesh` draws the real chassis in Gazebo, `simple` a box instead of the 29 MB mesh, `auto` uses `mesh` only with `gui:=true` |
 | `geometry_error` | `0.01` | max relative error of the true wheel radii and track |
@@ -148,11 +148,12 @@ on every launch.
 
 ## Known gaps
 
-- **Camera rate.** Gazebo renders the camera at 10 Hz on an NVIDIA GPU, and on
-  the CPU of the 28-core test host. ROS nodes receive fewer frames than that:
-  `apriltag_node` processed about 1 to 2 Hz on the GPU, because the 900 KB
-  images get dropped on their way between processes. Detection still works,
-  only less often. Lidar worlds need no rendering at all.
+- **Rendering on the CPU.** Without a GPU the camera, the Gazebo window and RViz
+  render on the CPU. With all three open and the course's exploration stack
+  running, the sim holds real time on 8 cores, and every stage of the camera
+  pipeline (`/camera/image_raw`, `/image_rect`, `/detections`) runs at about
+  9.6 Hz instead of 10. On fewer cores, close the Gazebo window first: the sim
+  keeps running. Lidar worlds need no rendering at all.
 - **apriltag_ros memory.** `apriltag_node` with the course's Custom48h12 family
   uses about 4.6 GB of RAM (measured in this image). Give Docker at least 8 GB
   when you run the AprilTag pipeline.
@@ -174,15 +175,16 @@ on every launch.
   Foxglove, or open more shells with `docker compose exec sim bash`.
 - **Foxglove cannot connect.** Check that `foxglove_bridge` is running and that
   nothing else on the host uses port 8765. Only one of the `sim`, `sim-x11`,
-  `sim-gpu`, `sim-gpu-x11` and `vnc` services can run at a time.
+  `sim-gpu-x11`, `sim-dev` and `vnc` services can run at a time.
 - **No `/scan` or `/odom`.** Look for errors from `gz_server` and `spawn_mbot` in
   the launch output. `ros2 topic hz /sim/ground_truth` should show about 200 Hz once
   the robot is spawned. Gazebo command line tools only see the simulation with
   the same `GZ_IP` as the launch (the image sets `GZ_IP=127.0.0.1`).
 - **The robot moves slower than commanded or the sim lags.** Gazebo should run at
-  real-time factor 1 (`gz topic -e -t /world/maze1/stats -n 1`). The camera is the most
-  expensive part: keep `camera:=false` unless you need it, or use a GPU service
-  (see the NVIDIA GPU item below).
+  real-time factor 1 (`ros2 run mbot_sim_tools mbot_sim_doctor` checks it).
+  `ros2 run mbot_sim_tools mbot_sim_bench full` shows which process uses the
+  CPU. The Gazebo window is the most expensive part: close it first (the sim
+  keeps running), then keep `camera:=false` unless you need it.
 - **`gui:=true` / `rviz:=true` on a Linux desktop.** Run the `sim-x11` service
   instead of `sim` (same container plus your X display), then launch as usual:
   ```bash
@@ -190,10 +192,12 @@ on every launch.
   docker compose --profile x11 up -d sim-x11
   docker compose exec sim-x11 bash
   ```
+  The windows render on the CPU. The image limits their render threads
+  (`LP_NUM_THREADS`, a quarter of the cores) so the sim keeps real time.
 - **NVIDIA GPU on Linux.** Install the
   [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
-  once, then use `sim-gpu` (no windows) or `sim-gpu-x11` (windows on your
-  desktop, like `sim-x11`). The image is the same, only the container differs:
+  once, then use `sim-gpu-x11` instead of `sim-x11`. The image is the same,
+  only the container differs:
   ```bash
   docker compose down
   docker compose --profile gpu-x11 up -d sim-gpu-x11
@@ -201,19 +205,7 @@ on every launch.
   ```
   Gazebo, the camera and RViz then render on the GPU. On an RTX 4090 the sim
   keeps a real-time factor of 1.0 with the Gazebo window, RViz and the camera
-  open, and Gazebo renders the camera at the full 10 Hz (see Known gaps for
-  the rate ROS nodes receive).
-- **Gazebo window, RViz and rqt on a Linux desktop.** With `sim` running, open
-  windows from the `gui` service, which shares the network and IPC of `sim`:
-  ```bash
-  docker compose --profile gui run --rm gui
-  docker compose --profile gui run --rm gui rviz2 -d /opt/mbot_ws/install/share/mbot_sim_gazebo/rviz/sim.rviz
-  ```
-  The first command opens the Gazebo window. Rendering runs on the CPU. The
-  image limits its render threads (`LP_NUM_THREADS`, a quarter of the cores)
-  so the sim keeps real time, but on a small laptop close windows you do not
-  need. A `sim` container created before this service existed
-  must be recreated once (`docker compose up -d sim`).
+  open, and Gazebo renders the camera at the full 10 Hz.
 - **GUI on macOS or Windows.** Use Foxglove, or the optional noVNC desktop:
   `docker compose --profile vnc build vnc`, `docker compose --profile vnc up -d vnc`,
   then open `http://localhost:6080/vnc.html` and use `docker compose exec vnc bash`.
