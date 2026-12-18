@@ -51,6 +51,12 @@ TAG_BORDER_CELLS = 6             # its detection border, which apriltag_ros `siz
 TAG_THICKNESS = 0.001
 TAG_TEXTURE = 'materials/textures/tag48_12_{id:05d}.png'
 
+# Physics at 200 Hz. Each step has a fixed cost in Gazebo, so the step sets how
+# much faster than real time the sim could run (about 5x at 1 ms, 24x at 5 ms on
+# one laptop-class core). The IMU (100 Hz), joint states and ground truth
+# (200 Hz) and the camera (10 Hz) all update on whole steps.
+PHYSICS_STEP = 0.005
+
 # Looks of the lab maze: yellow plastic panels, blue posts, terrazzo floor
 # (floor_assets). The lights are a warm sun with shadows and a soft fill.
 WALL_COLOR = '1.0 0.76 0.05 1'
@@ -394,8 +400,8 @@ def world_sdf(name: str, solids: list[Solid], tags=(), camera: bool = False,
     sdf = ET.Element('sdf', version='1.9')
     world = ET.SubElement(sdf, 'world', name=name)
 
-    physics = ET.SubElement(world, 'physics', name='1ms', type='dart')
-    _text(physics, 'max_step_size', '0.001')
+    physics = ET.SubElement(world, 'physics', name=f'{PHYSICS_STEP * 1000:g}ms', type='dart')
+    _text(physics, 'max_step_size', f'{PHYSICS_STEP:g}')
     _text(physics, 'real_time_factor', '1.0')
 
     for filename, plugin_name in (

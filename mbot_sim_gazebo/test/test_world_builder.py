@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from mbot_sim_gazebo.layout import LayoutError, load_layout
+from mbot_sim_gazebo.urdf_injector import CAMERA_RATE, IMU_RATE, JOINT_STATE_RATE, ODOMETRY_RATE
 from mbot_sim_gazebo.world_builder import (
     BOX_COLOR, FREE, MIN_SPAWN_CLEARANCE, OCCUPIED, UNKNOWN, WALL_COLOR, build, classify,
     fill_enclosed_unknown, load_map, merge_rectangles, read_pgm, world_sdf, write_pgm)
@@ -65,7 +66,7 @@ def test_world_sdf_structure(built, name):
     assert root.tag == 'sdf' and root.get('version') == '1.9'
     world = root.find('world')
     assert world.get('name') == name == result['name']
-    assert world.find('physics/max_step_size').text == '0.001'
+    assert world.find('physics/max_step_size').text == '0.005'
     assert float(world.find('physics/real_time_factor').text) == 1.0
     plugins = [(p.get('filename'), p.get('name')) for p in world.findall('plugin')]
     assert plugins == BASE_SYSTEMS
@@ -89,6 +90,15 @@ def test_world_sdf_structure(built, name):
     assert len(collisions) == len(visuals) == result['box_count']
     names = [e.get('name') for e in collisions + visuals]
     assert len(set(names)) == len(names)
+
+
+def test_sensor_rates_divide_the_physics_rate(built):
+    """Every sensor and plugin rate is a whole number of physics steps, so it stays exact."""
+    world = ET.parse(built('maze1')['world_sdf']).getroot().find('world')
+    physics_hz = 1.0 / float(world.find('physics/max_step_size').text)
+    for rate in (IMU_RATE, ODOMETRY_RATE, JOINT_STATE_RATE, CAMERA_RATE):
+        steps = physics_hz / rate
+        assert steps >= 1 and steps == pytest.approx(round(steps)), rate
 
 
 @pytest.mark.parametrize('name,low,high', [('maze1', 100, 600), ('maze2', 150, 900),
